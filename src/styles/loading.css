@@ -1,0 +1,91 @@
+.loading-page {
+  margin: 0;
+  background: #f5f7fb;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.loading-page .main {
+  text-align: center;
+}
+
+.loading-page h1 {
+  color: #111827;
+  margin-bottom: 40px;
+}
+
+.loading-page .circle {
+  width: 180px;
+  height: 180px;
+  margin: auto;
+  border-radius: 50%;
+  background: conic-gradient(#2563eb 0deg, #2563eb 0deg, #eef4ff 0deg);
+  animation: fillCircle 5s linear forwards;
+  position: relative;
+  box-shadow: 0px 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.loading-page .circle::before {
+  content: "";
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  background: #ffffff;
+  border-radius: 50%;
+  top: 20px;
+  left: 20px;
+}
+
+@keyframes fillCircle {
+  0% {
+    background: conic-gradient(#2563eb 0deg, #eef4ff 0deg);
+  }
+  25% {
+    background: conic-gradient(#2563eb 90deg, #eef4ff 90deg);
+  }
+  50% {
+    background: conic-gradient(#2563eb 180deg, #eef4ff 180deg);
+  }
+  75% {
+    background: conic-gradient(#2563eb 270deg, #eef4ff 270deg);
+  }
+  100% {
+    background: conic-gradient(#2563eb 360deg, #eef4ff 360deg);
+  }
+}
+
+.loading-page p {
+  margin-top: 30px;
+  color: #555555;
+  font-size: 20px;
+}
+
+/* Inline spinner variant for LoadingSpinner component */
+.inline-spinner-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 50px 20px;
+  text-align: center;
+  color: #6b7280;
+}
+
+.inline-spinner {
+  width: 44px;
+  height: 44px;
+  border: 4px solid #eef4ff;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: spinLoader 0.8s linear infinite;
+  margin-bottom: 12px;
+}
+
+@keyframes spinLoader {
+  to {
+    transform: rotate(360deg);
+  }
+}

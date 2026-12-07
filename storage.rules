@@ -1,0 +1,38 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isVerifiedCollegeUser() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    // Private item verification photos: only uploader (owner) or admin can read/write
+    match /items/{ownerId}/{itemId}/{fileName} {
+      allow write: if isVerifiedCollegeUser()
+        && request.auth.uid == ownerId
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+
+      allow read: if isVerifiedCollegeUser()
+        && (
+          request.auth.uid == ownerId
+          || firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == "admin"
+        );
+    }
+
+    // Private claim proof photos: readable by claimant, item owner, or admin
+    match /claims/{claimId}/{claimantId}/{fileName} {
+      allow write: if isVerifiedCollegeUser()
+        && request.auth.uid == claimantId
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+
+      allow read: if isVerifiedCollegeUser()
+        && (
+          request.auth.uid == claimantId
+          || firestore.get(/databases/(default)/documents/claims/$(claimId)).data.itemOwnerId == request.auth.uid
+          || firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == "admin"
+        );
+    }
+  }
+}

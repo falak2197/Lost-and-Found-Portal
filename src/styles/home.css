@@ -1,0 +1,276 @@
+/* HERO */
+.home-page .hero {
+  width: 90%;
+  max-width: 1200px;
+  margin: 80px auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 60px;
+}
+
+.home-page .hero-text {
+  flex: 1;
+}
+
+.home-page .hero-text h1 {
+  font-size: 52px;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.2;
+  margin-bottom: 20px;
+}
+
+.home-page .hero-text p {
+  font-size: 17px;
+  color: #555;
+  margin-bottom: 35px;
+  max-width: 520px;
+}
+
+.home-page .hero-buttons {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.home-page .primary-btn {
+  display: inline-block;
+  text-decoration: none;
+  background: #2563eb;
+  color: #fff;
+  padding: 13px 26px;
+  border-radius: 10px;
+  transition: 0.3s;
+  font-weight: 600;
+}
+
+.home-page .primary-btn:hover {
+  background: #1d4ed8;
+  transform: translateY(-3px);
+}
+
+.home-page .secondary-btn {
+  display: inline-block;
+  text-decoration: none;
+  border: 2px solid #2563eb;
+  color: #2563eb;
+  padding: 11px 26px;
+  border-radius: 10px;
+  transition: 0.3s;
+  font-weight: 600;
+}
+
+.home-page .secondary-btn:hover {
+  background: #2563eb;
+  color: #fff;
+}
+
+.home-page .hero-image {
+  flex: 1;
+  text-align: center;
+}
+
+.home-page .hero-image img {
+  width: 100%;
+  max-width: 480px;
+  border-radius: 12px;
+}
+
+/* SECTIONS */
+.home-page section {
+  padding: 20px 0;
+}
+
+.home-page section h2 {
+  text-align: center;
+  font-size: 36px;
+  color: #111827;
+  margin-bottom: 40px;
+}
+
+/* FEATURES / WHY CARDS */
+.home-page .actions {
+  width: 90%;
+  max-width: 1200px;
+  margin: 70px auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 25px;
+}
+
+.home-page .card {
+  background: #fff;
+  padding: 35px 28px;
+  border-radius: 15px;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  transition: 0.3s;
+}
+
+.home-page .card-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+
+.home-page .card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.12);
+}
+
+.home-page .card h3 {
+  color: #2563eb;
+  font-size: 22px;
+  margin-bottom: 15px;
+}
+
+.home-page .card p {
+  color: #6b7280;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* HOW IT WORKS */
+.home-page .how-it-works {
+  width: 90%;
+  max-width: 1200px;
+  margin: 80px auto;
+  text-align: center;
+}
+
+.home-page .steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 28px;
+}
+
+.home-page .step {
+  background: #fff;
+  padding: 35px 24px;
+  border-radius: 15px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  transition: 0.3s;
+}
+
+.home-page .step:hover {
+  transform: translateY(-8px);
+}
+
+.home-page .step h3 {
+  width: 60px;
+  height: 60px;
+  background: #2563eb;
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto 18px;
+  font-size: 22px;
+}
+
+.home-page .step p {
+  color: #6b7280;
+  font-size: 15px;
+}
+
+/* CTA */
+.home-page .cta {
+  width: 90%;
+  max-width: 1200px;
+  margin: 90px auto;
+  background: #2563eb;
+  color: #fff;
+  text-align: center;
+  padding: 60px 30px;
+  border-radius: 18px;
+}
+
+.home-page .cta h2 {
+  color: #fff;
+  margin-bottom: 18px;
+}
+
+.home-page .cta p {
+  font-size: 16px;
+  margin-bottom: 32px;
+}
+
+.home-page .cta .primary-btn {
+  background: #fff;
+  color: #2563eb;
+}
+
+.home-page .cta .primary-btn:hover {
+  background: #f1f5f9;
+}
+
+/* RESPONSIVE */
+@media (max-width: 992px) {
+  .home-page .hero {
+    flex-direction: column-reverse;
+    text-align: center;
+    margin: 60px auto;
+    gap: 40px;
+  }
+
+  .home-page .hero-text p {
+    margin: 0 auto 30px;
+  }
+
+  .home-page .hero-buttons {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 768px) {
+  .home-page .hero-text h1 {
+    font-size: 38px;
+  }
+
+  .home-page .hero-text p {
+    font-size: 15px;
+  }
+
+  .home-page section h2 {
+    font-size: 28px;
+  }
+
+  .home-page .cta {
+    padding: 45px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .home-page .hero-text h1 {
+    font-size: 30px;
+  }
+
+  .home-page .hero-buttons {
+    flex-direction: column;
+  }
+
+  .home-page .primary-btn,
+  .home-page .secondary-btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  .home-page section h2 {
+    font-size: 26px;
+  }
+
+  .home-page .card,
+  .home-page .step {
+    padding: 28px 18px;
+  }
+
+  .home-page .cta h2 {
+    font-size: 24px;
+  }
+
+  .home-page .cta p {
+    font-size: 14px;
+  }
+}

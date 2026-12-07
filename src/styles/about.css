@@ -1,0 +1,402 @@
+/* ABOUT HERO */
+.about-page .about-hero {
+  width: 90%;
+  max-width: 1200px;
+  margin: 60px auto 40px;
+  background: #2563eb;
+  border-radius: 18px;
+  padding: 75px 30px;
+  text-align: center;
+  color: #fff;
+}
+
+.about-page .about-hero-content {
+  max-width: 800px;
+  margin: auto;
+}
+
+.about-page .about-hero h1 {
+  font-size: 46px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.about-page .about-hero p {
+  font-size: 17px;
+  line-height: 1.8;
+  color: #eef4ff;
+}
+
+/* SECTION COMMON */
+.about-page section h2 {
+  text-align: center;
+  font-size: 36px;
+  color: #111827;
+  margin-bottom: 20px;
+}
+
+/* ABOUT INTRO */
+.about-page .about-section {
+  width: 90%;
+  max-width: 1200px;
+  margin: 70px auto;
+}
+
+.about-page .about-content {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  align-items: center;
+  gap: 55px;
+}
+
+.about-page .about-text h2 {
+  text-align: left;
+  margin-bottom: 22px;
+}
+
+.about-page .about-text p {
+  color: #555;
+  font-size: 15px;
+  margin-bottom: 16px;
+  line-height: 1.8;
+}
+
+.about-page .about-card {
+  background: #fff;
+  padding: 42px 32px;
+  border-radius: 15px;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  border-top: 5px solid #2563eb;
+  transition: 0.3s;
+}
+
+.about-page .about-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.12);
+}
+
+.about-page .about-icon {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 18px;
+  background: #eef4ff;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 30px;
+}
+
+.about-page .about-card h3 {
+  color: #2563eb;
+  font-size: 20px;
+  margin-bottom: 13px;
+}
+
+.about-page .about-card p {
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* HOW IT WORKS */
+.about-page .how-section {
+  background: #eef4ff;
+  padding: 75px 5%;
+  margin-top: 80px;
+}
+
+.about-page .section-subtitle {
+  text-align: center;
+  color: #6b7280;
+  font-size: 15px;
+  margin-bottom: 40px;
+}
+
+.about-page .how-cards {
+  width: 90%;
+  max-width: 1200px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 22px;
+}
+
+.about-page .how-card {
+  background: #fff;
+  padding: 32px 22px;
+  border-radius: 15px;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  transition: 0.3s;
+}
+
+.about-page .how-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.12);
+}
+
+.about-page .step-number {
+  width: 58px;
+  height: 58px;
+  background: #2563eb;
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto 18px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.about-page .how-card h3 {
+  color: #111827;
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+
+.about-page .how-card p {
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* MISSION */
+.about-page .mission-section {
+  width: 90%;
+  max-width: 1000px;
+  margin: 80px auto;
+  text-align: center;
+}
+
+.about-page .mission-content {
+  background: #fff;
+  padding: 52px 42px;
+  border-radius: 18px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.about-page .mission-content h2 {
+  margin-bottom: 22px;
+}
+
+.about-page .mission-content p {
+  max-width: 800px;
+  margin: 0 auto 16px;
+  color: #555;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+/* WHY SECTION */
+.about-page .why-section {
+  width: 90%;
+  max-width: 1200px;
+  margin: 80px auto;
+}
+
+.about-page .why-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  margin-top: 40px;
+}
+
+.about-page .why-card {
+  background: #fff;
+  padding: 32px 28px;
+  border-radius: 15px;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  transition: 0.3s;
+}
+
+.about-page .why-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.12);
+}
+
+.about-page .why-card h3 {
+  color: #2563eb;
+  font-size: 20px;
+  margin-bottom: 13px;
+}
+
+.about-page .why-card p {
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* CTA */
+.about-page .cta {
+  width: 90%;
+  max-width: 1200px;
+  margin: 90px auto;
+  background: #2563eb;
+  color: #fff;
+  text-align: center;
+  padding: 60px 30px;
+  border-radius: 18px;
+}
+
+.about-page .cta h2 {
+  color: #fff;
+  margin-bottom: 16px;
+}
+
+.about-page .cta p {
+  font-size: 16px;
+  margin-bottom: 30px;
+}
+
+.about-page .cta-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.about-page .primary-btn {
+  display: inline-block;
+  text-decoration: none;
+  background: #fff;
+  color: #2563eb;
+  padding: 13px 26px;
+  border-radius: 10px;
+  transition: 0.3s;
+  font-weight: 600;
+}
+
+.about-page .primary-btn:hover {
+  background: #eef4ff;
+  transform: translateY(-3px);
+}
+
+.about-page .secondary-btn {
+  display: inline-block;
+  text-decoration: none;
+  border: 2px solid #fff;
+  color: #fff;
+  padding: 11px 26px;
+  border-radius: 10px;
+  transition: 0.3s;
+  font-weight: 600;
+}
+
+.about-page .secondary-btn:hover {
+  background: #fff;
+  color: #2563eb;
+}
+
+/* RESPONSIVE */
+@media (max-width: 992px) {
+  .about-page .about-content {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .about-page .about-text {
+    text-align: center;
+  }
+
+  .about-page .about-text h2 {
+    text-align: center;
+  }
+
+  .about-page .how-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .about-page .why-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .about-page .about-hero {
+    padding: 55px 22px;
+  }
+
+  .about-page .about-hero h1 {
+    font-size: 36px;
+  }
+
+  .about-page .about-hero p {
+    font-size: 15px;
+  }
+
+  .about-page section h2 {
+    font-size: 28px;
+  }
+
+  .about-page .how-section {
+    padding: 55px 5%;
+  }
+
+  .about-page .how-cards {
+    width: 100%;
+    grid-template-columns: 1fr;
+  }
+
+  .about-page .why-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .about-page .mission-content {
+    padding: 40px 22px;
+  }
+
+  .about-page .cta {
+    padding: 45px 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .about-page .about-hero {
+    width: 92%;
+    padding: 45px 18px;
+  }
+
+  .about-page .about-hero h1 {
+    font-size: 28px;
+  }
+
+  .about-page .about-hero p {
+    font-size: 14px;
+  }
+
+  .about-page section h2 {
+    font-size: 26px;
+  }
+
+  .about-page .about-section,
+  .about-page .why-section,
+  .about-page .mission-section {
+    width: 92%;
+  }
+
+  .about-page .about-card {
+    padding: 30px 18px;
+  }
+
+  .about-page .mission-content {
+    padding: 30px 18px;
+  }
+
+  .about-page .mission-content p {
+    font-size: 14px;
+  }
+
+  .about-page .cta-buttons {
+    flex-direction: column;
+  }
+
+  .about-page .primary-btn,
+  .about-page .secondary-btn {
+    width: 100%;
+    text-align: center;
+  }
+}

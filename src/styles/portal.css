@@ -1,0 +1,549 @@
+/* ============================================================
+   portal.css — Profile, My Claims, Review Claims & Admin UI
+   Matches existing #2563eb / #f59e0b / #f5f7fb theme
+   ============================================================ */
+
+.portal-page .portal-hero {
+  width: 90%;
+  max-width: 1200px;
+  margin: 50px auto 32px;
+  background: #2563eb;
+  border-radius: 18px;
+  padding: 55px 30px;
+  text-align: center;
+  color: #fff;
+}
+
+.portal-page .portal-hero-content {
+  max-width: 780px;
+  margin: auto;
+}
+
+.portal-page .hero-badge-pill {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #fff;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.portal-page .portal-hero h1 {
+  font-size: 40px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.portal-page .portal-hero p {
+  font-size: 16px;
+  color: #eef4ff;
+}
+
+.portal-page .portal-section {
+  width: 90%;
+  max-width: 1200px;
+  margin: 35px auto 70px;
+}
+
+.portal-page .portal-card {
+  background: #fff;
+  border-radius: 15px;
+  padding: 28px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.portal-page .portal-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e5e7eb;
+  flex-wrap: wrap;
+}
+
+.portal-page .portal-card-header h2 {
+  font-size: 22px;
+  color: #111827;
+}
+
+.portal-page .muted-subtitle {
+  font-size: 13px;
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+.portal-page .profile-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 24px;
+}
+
+.portal-page .profile-details-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.portal-page .profile-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 14px;
+}
+
+.portal-page .profile-row span {
+  color: #6b7280;
+}
+
+.portal-page .profile-row strong {
+  color: #111827;
+  text-align: right;
+}
+
+.portal-page .inline-verified-tag {
+  display: inline-block;
+  margin-left: 6px;
+  background: #dcfce7;
+  color: #15803d;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.portal-page .portal-inline-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.portal-page .portal-inline-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.portal-page .portal-inline-form input {
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.portal-page .stats-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.portal-page .stat-mini-box {
+  background: #f5f7fb;
+  border-radius: 12px;
+  padding: 18px;
+  text-align: center;
+}
+
+.portal-page .stat-mini-box strong {
+  display: block;
+  font-size: 28px;
+  color: #2563eb;
+}
+
+.portal-page .stat-mini-box span {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.portal-page .quick-nav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.portal-page .report-action-pill {
+  display: inline-block;
+  text-decoration: none;
+  background: #2563eb;
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.portal-page .report-action-pill:hover {
+  background: #1d4ed8;
+}
+
+.portal-page .report-action-pill.secondary {
+  background: #eef4ff;
+  color: #2563eb;
+}
+
+.portal-page .report-action-pill.secondary:hover {
+  background: #dbeafe;
+}
+
+/* History & Lists */
+.portal-page .history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.portal-page .history-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fafcff;
+  flex-wrap: wrap;
+}
+
+.portal-page .history-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.portal-page .history-meta {
+  font-size: 13px;
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+.portal-page .history-item-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.portal-page .type-chip {
+  display: inline-block;
+  background: #eef4ff;
+  color: #2563eb;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.portal-page .flag-chip {
+  display: inline-block;
+  background: #fee2e2;
+  color: #b91c1c;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Filter Tabs */
+.portal-page .portal-filter-tabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.portal-page .tab-pill {
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.portal-page .tab-pill.active {
+  background: #2563eb;
+  color: #fff;
+  border-color: #2563eb;
+}
+
+/* Claim Cards & Side-by-Side Comparison */
+.portal-page .claims-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.portal-page .claim-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 14px;
+}
+
+.portal-page .claim-card-top h3 {
+  font-size: 20px;
+  color: #111827;
+  margin-top: 6px;
+}
+
+.portal-page .claim-status-pill {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.portal-page .claim-status-pill.pending {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.portal-page .claim-status-pill.approved {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.portal-page .claim-status-pill.rejected {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.portal-page .claim-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.portal-page .claim-details-grid strong {
+  display: block;
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 3px;
+}
+
+.portal-page .claim-details-grid p {
+  font-size: 14px;
+  color: #111827;
+}
+
+.portal-page .comparison-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.portal-page .comparison-box {
+  padding: 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.portal-page .comparison-box h4 {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.portal-page .claimant-box {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+}
+
+.portal-page .private-box {
+  background: #eef4ff;
+  border: 1px solid #bfdbfe;
+}
+
+.portal-page .comparison-img {
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-top: 10px;
+}
+
+.portal-page .review-action-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.portal-page .review-note-input {
+  flex: 1;
+  min-width: 220px;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.portal-page .review-btns {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Small Action Buttons */
+.small-btn {
+  padding: 8px 14px;
+  border-radius: 7px;
+  border: none;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.small-btn.primary {
+  background: #2563eb;
+  color: #fff;
+}
+
+.small-btn.primary:hover {
+  background: #1d4ed8;
+}
+
+.small-btn.success {
+  background: #10b981;
+  color: #fff;
+}
+
+.small-btn.success:hover {
+  background: #059669;
+}
+
+.small-btn.danger {
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fca5a5;
+}
+
+.small-btn.danger:hover {
+  background: #ef4444;
+  color: #fff;
+}
+
+/* Admin Stats & Table */
+.portal-page .admin-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.portal-page .admin-stat-card {
+  background: #fff;
+  padding: 20px 16px;
+  border-radius: 14px;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.07);
+}
+
+.portal-page .admin-stat-card strong {
+  display: block;
+  font-size: 28px;
+  color: #2563eb;
+}
+
+.portal-page .admin-stat-card span {
+  font-size: 12px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.portal-page .table-scroll {
+  overflow-x: auto;
+}
+
+.portal-page .admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.portal-page .admin-table th,
+.portal-page .admin-table td {
+  padding: 12px 10px;
+  text-align: left;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.portal-page .admin-table th {
+  color: #6b7280;
+  font-weight: 600;
+}
+
+.portal-page .empty-state-box {
+  text-align: center;
+  padding: 40px 20px;
+  color: #6b7280;
+}
+
+.portal-page .empty-state-box h3,
+.portal-page .empty-state-box h2 {
+  color: #111827;
+  margin-bottom: 8px;
+}
+
+.portal-page .empty-state-box p {
+  margin-bottom: 18px;
+}
+
+@media (max-width: 900px) {
+  .portal-page .profile-grid,
+  .portal-page .comparison-grid,
+  .portal-page .claim-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .portal-page .admin-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 540px) {
+  .portal-page .portal-hero {
+    width: 92%;
+    padding: 42px 18px;
+  }
+
+  .portal-page .portal-hero h1 {
+    font-size: 28px;
+  }
+
+  .portal-page .portal-section {
+    width: 92%;
+  }
+
+  .portal-page .portal-card {
+    padding: 20px 16px;
+  }
+
+  .portal-page .admin-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}

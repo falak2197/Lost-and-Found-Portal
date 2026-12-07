@@ -1,0 +1,336 @@
+/* PAGE HEADER */
+.report-page .page-header {
+  width: 90%;
+  max-width: 1200px;
+  margin: 60px auto 40px;
+  background: #2563eb;
+  border-radius: 18px;
+  padding: 65px 30px;
+  text-align: center;
+  color: #fff;
+}
+
+.report-page .page-header-content {
+  max-width: 800px;
+  margin: auto;
+}
+
+.report-page .page-header h1 {
+  font-size: 46px;
+  font-weight: 700;
+  margin-bottom: 15px;
+}
+
+.report-page .page-header p {
+  color: #eef4ff;
+  font-size: 17px;
+  line-height: 1.8;
+}
+
+/* FORM SECTION */
+.report-page .form-section {
+  width: 90%;
+  max-width: 900px;
+  margin: 60px auto;
+}
+
+.report-page .form-container {
+  background: #ffffff;
+  padding: 45px;
+  border-radius: 15px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+/* FORM HEADING */
+.report-page .form-heading {
+  margin-bottom: 30px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #d1d5db;
+}
+
+.report-page .form-heading h2 {
+  color: #111827;
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.report-page .form-heading p {
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.report-page .form-heading p span,
+.report-page .form-group label span {
+  color: #ef4444;
+  font-weight: 600;
+}
+
+.report-page .contact-heading {
+  margin-top: 40px;
+}
+
+/* FORM GROUP */
+.report-page .form-group {
+  margin-bottom: 22px;
+}
+
+.report-page .form-group label {
+  display: block;
+  color: #333;
+  font-size: 15px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.report-page .form-group input,
+.report-page .form-group select,
+.report-page .form-group textarea {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  outline: none;
+  background: #ffffff;
+  color: #555555;
+  font-size: 14px;
+  transition: 0.3s;
+}
+
+.report-page .form-group input::placeholder,
+.report-page .form-group textarea::placeholder {
+  color: #9ca3af;
+}
+
+.report-page .form-group input:focus,
+.report-page .form-group select:focus,
+.report-page .form-group textarea:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 5px rgba(37, 99, 235, 0.25);
+}
+
+.report-page .form-group textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+/* FORM ROW */
+.report-page .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+/* FILE UPLOAD */
+.report-page .file-upload {
+  border: 2px dashed #d1d5db;
+  border-radius: 10px;
+  padding: 25px;
+  background: #f5f7fb;
+  text-align: center;
+  transition: 0.3s;
+}
+
+.report-page .file-upload:hover {
+  border-color: #2563eb;
+  background: #eef4ff;
+}
+
+.report-page .file-upload input {
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.report-page .file-upload input:focus {
+  box-shadow: none;
+}
+
+.report-page .file-upload p {
+  color: #6b7280;
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+/* FORM ACTIONS */
+.report-page .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 15px;
+  margin-top: 35px;
+  padding-top: 25px;
+  border-top: 1px solid #d1d5db;
+}
+
+.report-page .cancel-btn,
+.report-page .submit-btn {
+  padding: 12px 25px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  transition: 0.3s;
+  cursor: pointer;
+}
+
+.report-page .cancel-btn {
+  text-decoration: none;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #555555;
+}
+
+.report-page .cancel-btn:hover {
+  background: #f5f7fb;
+  border-color: #9ca3af;
+}
+
+.report-page .submit-btn {
+  border: none;
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.report-page .submit-btn:hover:not(:disabled) {
+  background: #1d4ed8;
+  transform: translateY(-2px);
+}
+
+.report-page .submit-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* INFORMATION SECTION */
+.report-page .info-section {
+  width: 90%;
+  max-width: 1200px;
+  margin: 70px auto 90px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 25px;
+}
+
+.report-page .info-card {
+  background: #ffffff;
+  padding: 28px;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.07);
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  transition: 0.3s;
+}
+
+.report-page .info-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 25px rgba(0, 0, 0, 0.1);
+}
+
+.report-page .info-icon {
+  min-width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: #eef4ff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 22px;
+}
+
+.report-page .info-card h3 {
+  color: #111827;
+  font-size: 17px;
+  margin-bottom: 7px;
+}
+
+.report-page .info-card p {
+  color: #6b7280;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* RESPONSIVE - TABLET */
+@media (max-width: 992px) {
+  .report-page .info-section {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* RESPONSIVE - MOBILE */
+@media (max-width: 768px) {
+  .report-page .page-header {
+    padding: 55px 25px;
+  }
+
+  .report-page .page-header h1 {
+    font-size: 38px;
+  }
+
+  .report-page .page-header p {
+    font-size: 15px;
+  }
+
+  .report-page .form-container {
+    padding: 30px 25px;
+  }
+
+  .report-page .form-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .report-page .info-section {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* RESPONSIVE - SMALL MOBILE */
+@media (max-width: 480px) {
+  .report-page .page-header {
+    width: 92%;
+    padding: 45px 20px;
+  }
+
+  .report-page .page-header h1 {
+    font-size: 30px;
+  }
+
+  .report-page .page-header p {
+    font-size: 14px;
+  }
+
+  .report-page .form-section {
+    width: 92%;
+  }
+
+  .report-page .form-container {
+    padding: 25px 20px;
+  }
+
+  .report-page .form-heading h2 {
+    font-size: 24px;
+  }
+
+  .report-page .form-group label {
+    font-size: 14px;
+  }
+
+  .report-page .form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .report-page .cancel-btn,
+  .report-page .submit-btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  .report-page .info-section {
+    width: 92%;
+  }
+
+  .report-page .info-card {
+    padding: 22px;
+  }
+}
