@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useAuth } from "../context/AuthContext";
-import { COLLEGE_NAME } from "../firebase/config";
+import { COLLEGE_NAME } from "../utils/storage";
 import heroImg from "../../hero.jpg";
 import "../styles/home.css";
 
@@ -88,7 +88,7 @@ export default function Home() {
         <div className="card">
           <h3>🔒 College-Exclusive</h3>
           <p>
-            Protected by Firebase Authentication and Firestore database rules for
+            Protected by campus email validation and role-based access controls for
             verified campus students only.
           </p>
         </div>

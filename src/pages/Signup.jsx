@@ -4,10 +4,7 @@ import FormInput from "../components/FormInput";
 import SuccessMessage from "../components/SuccessMessage";
 import ErrorMessage from "../components/ErrorMessage";
 import { useAuth } from "../context/AuthContext";
-import {
-  getAllowedCollegeDomains,
-  isFirebaseConfigured,
-} from "../firebase/config";
+import { getAllowedCollegeDomains } from "../utils/storage";
 import { validateSignupForm } from "../utils/validation";
 import "../styles/auth.css";
 
@@ -54,7 +51,7 @@ export default function Signup() {
   const domainText =
     allowedDomains.length > 0
       ? allowedDomains.map((d) => `@${d}`).join(" / ")
-      : "Set VITE_COLLEGE_EMAIL_DOMAIN in .env";
+      : "@college.edu";
 
   useEffect(() => {
     if (isVerifiedStudent) {
@@ -105,7 +102,7 @@ export default function Signup() {
 
       setSuccessMsg(
         `✅ Account created for ${result.email}!\n` +
-          `A verification link has been sent to your college email inbox. Please verify your email before logging in.`
+          `You can now sign in with your college email and password.`
       );
 
       setName("");
@@ -120,7 +117,7 @@ export default function Signup() {
 
       redirectTimerRef.current = setTimeout(() => {
         navigate("/login");
-      }, 2800);
+      }, 1800);
     } catch (err) {
       setErrorMsg(err.message || "Failed to register account.");
       setSubmitting(false);
@@ -138,13 +135,6 @@ export default function Signup() {
           <p className="subtitle">
             Register using your official college email ({domainText}).
           </p>
-
-          {!isFirebaseConfigured && (
-            <div className="error-message">
-              Firebase is not configured yet. Copy <code>.env.example</code> to{" "}
-              <code>.env</code> and add your Firebase credentials.
-            </div>
-          )}
 
           <form onSubmit={handleSubmit} noValidate>
             <SuccessMessage message={successMsg} />
@@ -261,9 +251,9 @@ export default function Signup() {
             <button
               type="submit"
               className="signup-submit-btn"
-              disabled={submitting || !isFirebaseConfigured}
+              disabled={submitting}
             >
-              {submitting ? "Creating & Sending Verification..." : "Create College Account"}
+              {submitting ? "Creating Account..." : "Create College Account"}
             </button>
           </form>
 

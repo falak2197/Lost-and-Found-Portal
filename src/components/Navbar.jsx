@@ -5,7 +5,7 @@ import { useItems } from "../context/ItemContext";
 
 export default function Navbar() {
   const navigate = useNavigate();
-  const { user, firebaseUser, isVerifiedStudent, isAdmin, logout } = useAuth();
+  const { user, isVerifiedStudent, isAdmin, logout } = useAuth();
   const { incomingClaims, showToast } = useItems();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -113,23 +113,6 @@ export default function Navbar() {
                 >
                   {isAdmin ? "🛡️ Staff Admin" : "✓ Verified"}
                 </span>
-              </Link>
-              <button
-                type="button"
-                className="logout-btn"
-                onClick={handleLogout}
-              >
-                Logout
-              </button>
-            </>
-          ) : firebaseUser ? (
-            <>
-              <Link
-                to="/login"
-                className="unverified-badge-link"
-                onClick={closeMenu}
-              >
-                ⚠️ Verify College Email
               </Link>
               <button
                 type="button"

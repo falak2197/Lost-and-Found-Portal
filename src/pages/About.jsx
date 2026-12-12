@@ -101,10 +101,10 @@ export default function About() {
             </p>
           </div>
           <div className="why-card">
-            <h3>🔐 Database-Level Rules</h3>
+            <h3>🔐 Privacy Isolation</h3>
             <p>
-              Firestore Security Rules enforce public vs. private document
-              isolation and prevent self-approval of claims.
+              Public listings are strictly separated from private verification
+              details and prevent self-approval of claims.
             </p>
           </div>
           <div className="why-card">

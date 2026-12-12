@@ -1,8 +1,7 @@
 import {
   getAllowedCollegeDomains,
-  isCollegeDomainConfigured,
   isCollegeEmail,
-} from "../firebase/config";
+} from "./storage.js";
 
 export function validateCollegeEmailInput(email) {
   const cleanEmail = (email || "").trim().toLowerCase();
@@ -14,8 +13,7 @@ export function validateCollegeEmailInput(email) {
   if (allowed.length === 0) {
     return {
       valid: false,
-      error:
-        "College email domain is not configured yet. Please set VITE_COLLEGE_EMAIL_DOMAIN in your .env file.",
+      error: "No allowed college email domains are configured.",
     };
   }
 
@@ -23,9 +21,7 @@ export function validateCollegeEmailInput(email) {
     const domainHint = allowed.map((d) => `@${d}`).join(" or ");
     return {
       valid: false,
-      error: isCollegeDomainConfigured()
-        ? `Only official college email addresses (${domainHint}) are allowed.`
-        : `Please use your configured college email domain (${domainHint}). Update VITE_COLLEGE_EMAIL_DOMAIN in .env for your campus.`,
+      error: `Only official college email addresses (${domainHint}) are allowed.`,
     };
   }
 

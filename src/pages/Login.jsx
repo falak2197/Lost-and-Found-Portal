@@ -4,10 +4,7 @@ import FormInput from "../components/FormInput";
 import SuccessMessage from "../components/SuccessMessage";
 import ErrorMessage from "../components/ErrorMessage";
 import { useAuth } from "../context/AuthContext";
-import {
-  getAllowedCollegeDomains,
-  isFirebaseConfigured,
-} from "../firebase/config";
+import { getAllowedCollegeDomains } from "../utils/storage";
 import { validateLoginForm } from "../utils/validation";
 import "../styles/auth.css";
 
@@ -15,12 +12,8 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const {
-    firebaseUser,
     isVerifiedStudent,
     login,
-    logout,
-    resendVerificationEmail,
-    refreshVerificationStatus,
     resetPassword,
   } = useAuth();
 
@@ -29,7 +22,6 @@ export default function Login() {
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [needsVerification, setNeedsVerification] = useState(false);
 
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
@@ -39,7 +31,7 @@ export default function Login() {
   const domainText =
     allowedDomains.length > 0
       ? allowedDomains.map((d) => `@${d}`).join(" / ")
-      : "Set VITE_COLLEGE_EMAIL_DOMAIN in .env";
+      : "@college.edu";
 
   const redirectTo = location.state?.from || "/";
 
@@ -48,13 +40,6 @@ export default function Login() {
       navigate(redirectTo, { replace: true });
     }
   }, [isVerifiedStudent, navigate, redirectTo]);
-
-  useEffect(() => {
-    if (firebaseUser && !firebaseUser.emailVerified) {
-      setNeedsVerification(true);
-      setEmail((prev) => prev || firebaseUser.email || "");
-    }
-  }, [firebaseUser]);
 
   useEffect(() => {
     return () => {
@@ -74,44 +59,10 @@ export default function Login() {
     try {
       await resetPassword(email);
       setSuccessMsg(
-        `✅ Password reset email sent to ${email.trim()}. Check your college inbox.`
+        `ℹ️ Local Demo Mode: Account found for ${email.trim()}. Password reset emails are unavailable offline; use your registered password or demo credentials (student@${allowedDomains[0] || "college.edu"} / student123).`
       );
     } catch (err) {
-      setErrorMsg(err.message || "Could not send password reset email.");
-    }
-  };
-
-  const handleResendVerification = async () => {
-    setErrorMsg("");
-    setSuccessMsg("");
-    try {
-      await resendVerificationEmail();
-      setSuccessMsg(
-        "✅ Verification email re-sent! Please check your college inbox and spam folder."
-      );
-    } catch (err) {
-      setErrorMsg(err.message || "Unable to resend verification email.");
-    }
-  };
-
-  const handleRefreshVerification = async () => {
-    setErrorMsg("");
-    setSuccessMsg("");
-    try {
-      const verified = await refreshVerificationStatus();
-      if (verified) {
-        setSuccessMsg("✅ College email verified! Entering portal...");
-        setNeedsVerification(false);
-        redirectTimerRef.current = setTimeout(() => {
-          navigate(redirectTo, { replace: true });
-        }, 800);
-      } else {
-        setErrorMsg(
-          "Your email still shows as unverified. Please click the verification link in your college inbox first."
-        );
-      }
-    } catch (err) {
-      setErrorMsg(err.message || "Unable to check verification status.");
+      setErrorMsg(err.message || "Could not verify account email.");
     }
   };
 
@@ -136,15 +87,9 @@ export default function Login() {
       );
       redirectTimerRef.current = setTimeout(() => {
         navigate(redirectTo, { replace: true });
-      }, 900);
+      }, 600);
     } catch (err) {
-      const msg = err?.message || "Invalid credentials.";
-      if (msg.startsWith("EMAIL_NOT_VERIFIED:")) {
-        setNeedsVerification(true);
-        setErrorMsg(msg.replace("EMAIL_NOT_VERIFIED:", "").trim());
-      } else {
-        setErrorMsg(msg);
-      }
+      setErrorMsg(err?.message || "Invalid credentials.");
       setSubmitting(false);
     }
   };
@@ -161,49 +106,9 @@ export default function Login() {
             Restricted to verified students &amp; staff ({domainText}).
           </p>
 
-          {!isFirebaseConfigured && (
-            <div className="error-message">
-              Firebase is not configured yet. Copy <code>.env.example</code> to{" "}
-              <code>.env</code> and add your Firebase Web App credentials.
-            </div>
-          )}
-
           <form onSubmit={handleSubmit} noValidate>
             <SuccessMessage message={successMsg} />
             <ErrorMessage message={errorMsg} />
-
-            {needsVerification && firebaseUser && (
-              <div className="verification-action-box">
-                <p>
-                  <strong>Verification Required:</strong> Signed in as{" "}
-                  <code>{firebaseUser.email}</code>, but email is not verified yet.
-                </p>
-                <div className="verification-btn-group">
-                  <button
-                    type="button"
-                    className="demo-fill-btn"
-                    onClick={handleResendVerification}
-                  >
-                    ✉️ Resend Verification Email
-                  </button>
-                  <button
-                    type="button"
-                    className="demo-fill-btn"
-                    onClick={handleRefreshVerification}
-                  >
-                    🔄 I've Verified — Refresh Status
-                  </button>
-                  <button
-                    type="button"
-                    className="logout-btn"
-                    style={{ width: "100%" }}
-                    onClick={logout}
-                  >
-                    Sign Out / Switch Account
-                  </button>
-                </div>
-              </div>
-            )}
 
             <FormInput
               ref={emailRef}
@@ -243,7 +148,7 @@ export default function Login() {
             <button
               type="submit"
               className="login-submit-btn"
-              disabled={submitting || !isFirebaseConfigured}
+              disabled={submitting}
             >
               {submitting ? "Verifying & Signing in..." : "Login"}
             </button>

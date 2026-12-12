@@ -7,32 +7,32 @@ import {
   useRef,
 } from "react";
 import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  query,
-  where,
-  writeBatch,
-} from "firebase/firestore";
-import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
-import {
-  db,
-  storage,
-  isFirebaseConfigured,
-  ENABLE_FIREBASE_STORAGE,
-} from "../firebase/config";
+  initializePortalStorage,
+  getStoredItems,
+  saveStoredItems,
+  getStoredPrivateItemDetailsMap,
+  saveStoredPrivateItemDetailsMap,
+  getStoredClaims,
+  saveStoredClaims,
+  getStoredClaimContactsMap,
+  saveStoredClaimContactsMap,
+  getStoredModerationReports,
+  saveStoredModerationReports,
+  getStoredContactMessages,
+  saveStoredContactMessages,
+  getStoredUsers,
+  saveStoredUsers,
+  sanitizeUser,
+  generateId,
+} from "../utils/storage";
 import { useAuth } from "./AuthContext";
 
 const ItemContext = createContext(null);
 
 function sortByCreatedDesc(list) {
   return [...list].sort((a, b) => {
-    const tA = new Date(a.createdAt || a.reportedAt || 0).getTime();
-    const tB = new Date(b.createdAt || b.reportedAt || 0).getTime();
+    const tA = new Date(a.createdAt || a.reportedAt || a.sentAt || 0).getTime();
+    const tB = new Date(b.createdAt || b.reportedAt || b.sentAt || 0).getTime();
     return tB - tA;
   });
 }
@@ -67,21 +67,8 @@ export function ItemProvider({ children }) {
     };
   }, []);
 
-  const uploadPrivateImageIfNeeded = useCallback(
-    async (folderPath, file, compressedDataUrl) => {
-      if (ENABLE_FIREBASE_STORAGE && storage && file) {
-        const safeName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-        const fileRef = storageRef(storage, `${folderPath}/${safeName}`);
-        await uploadBytes(fileRef, file);
-        return getDownloadURL(fileRef);
-      }
-      return compressedDataUrl || "";
-    },
-    []
-  );
-
   const loadItems = useCallback(async () => {
-    if (!isFirebaseConfigured || !db || !isVerifiedStudent) {
+    if (!isVerifiedStudent) {
       setAllItems([]);
       setLoadingItems(false);
       return [];
@@ -89,10 +76,8 @@ export function ItemProvider({ children }) {
 
     setLoadingItems(true);
     try {
-      const snap = await getDocs(collection(db, "items"));
-      const items = sortByCreatedDesc(
-        snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-      );
+      initializePortalStorage();
+      const items = sortByCreatedDesc(getStoredItems());
       setAllItems(items);
       return items;
     } catch (err) {
@@ -104,7 +89,7 @@ export function ItemProvider({ children }) {
   }, [isVerifiedStudent, showToast]);
 
   const loadClaims = useCallback(async () => {
-    if (!isFirebaseConfigured || !db || !isVerifiedStudent || !user?.uid) {
+    if (!isVerifiedStudent || !user?.uid) {
       setMyClaims([]);
       setIncomingClaims([]);
       setLoadingClaims(false);
@@ -113,25 +98,13 @@ export function ItemProvider({ children }) {
 
     setLoadingClaims(true);
     try {
-      const myQuery = query(
-        collection(db, "claims"),
-        where("claimantId", "==", user.uid)
-      );
-      const ownerQuery = query(
-        collection(db, "claims"),
-        where("itemOwnerId", "==", user.uid)
-      );
-
-      const [mySnap, ownerSnap] = await Promise.all([
-        getDocs(myQuery),
-        getDocs(ownerQuery),
-      ]);
-
+      initializePortalStorage();
+      const claims = getStoredClaims();
       setMyClaims(
-        sortByCreatedDesc(mySnap.docs.map((d) => ({ id: d.id, ...d.data() })))
+        sortByCreatedDesc(claims.filter((c) => c.claimantId === user.uid))
       );
       setIncomingClaims(
-        sortByCreatedDesc(ownerSnap.docs.map((d) => ({ id: d.id, ...d.data() })))
+        sortByCreatedDesc(claims.filter((c) => c.itemOwnerId === user.uid))
       );
     } catch (err) {
       showToast(err.message || "Unable to load claims.", "error");
@@ -158,26 +131,20 @@ export function ItemProvider({ children }) {
   );
 
   /**
-   * Saves public listing fields to items/{id} and private verification & contact
-   * fields to items/{id}/private/details atomically.
+   * Saves public listing fields and private verification & contact fields
+   * separately in LocalStorage.
    */
   const addItemReport = useCallback(
     async (type, formData) => {
-      if (!isFirebaseConfigured || !db || !isVerifiedStudent || !user?.uid) {
+      if (!isVerifiedStudent || !user?.uid) {
         throw new Error("You must be a verified college student to submit a report.");
       }
 
-      const itemRef = doc(collection(db, "items"));
+      const itemId = generateId("item");
       const now = new Date().toISOString();
 
-      const privateImageUrl = await uploadPrivateImageIfNeeded(
-        `items/${user.uid}/${itemRef.id}`,
-        formData.imageFile,
-        formData.imageData
-      );
-
       const publicDoc = {
-        id: itemRef.id,
+        id: itemId,
         type: type === "found" ? "found" : "lost",
         ownerId: user.uid,
         itemName: formData.itemName.trim(),
@@ -201,64 +168,105 @@ export function ItemProvider({ children }) {
         serialNumber: (formData.serialNumber || "").trim(),
         identifyingMarks: (formData.identifyingMarks || "").trim(),
         privateDescription: (formData.privateDescription || "").trim(),
-        privateImageUrl: privateImageUrl || "",
+        privateImageUrl: formData.imageData || "",
         contactName: formData.contactName.trim(),
         contactEmail: formData.contactEmail.trim(),
         contactPhone: formData.contactPhone.trim(),
         updatedAt: now,
       };
 
-      const batch = writeBatch(db);
-      batch.set(itemRef, publicDoc);
-      batch.set(doc(db, "items", itemRef.id, "private", "details"), privateDoc);
-      await batch.commit();
+      const prevPrivateMap = getStoredPrivateItemDetailsMap();
+      const prevItems = getStoredItems();
+
+      // Save private details (including Base64 image) first so quota errors fail cleanly
+      saveStoredPrivateItemDetailsMap({
+        ...prevPrivateMap,
+        [itemId]: privateDoc,
+      });
+
+      try {
+        saveStoredItems([publicDoc, ...prevItems]);
+      } catch (err) {
+        // Roll back private details if saving the public item fails
+        saveStoredPrivateItemDetailsMap(prevPrivateMap);
+        throw err;
+      }
+
+      try {
+        const users = getStoredUsers();
+        saveStoredUsers(
+          users.map((u) =>
+            (u.uid || u.id) === user.uid
+              ? { ...u, reportCount: (u.reportCount || 0) + 1, updatedAt: now }
+              : u
+          )
+        );
+      } catch {
+        // Non-blocking report counter update
+      }
 
       await loadItems();
       return publicDoc;
     },
-    [isVerifiedStudent, user?.uid, uploadPrivateImageIfNeeded, loadItems]
+    [isVerifiedStudent, user?.uid, loadItems]
   );
 
   const getPrivateItemDetails = useCallback(
     async (itemId) => {
-      if (!isFirebaseConfigured || !db || !isVerifiedStudent) {
+      if (!isVerifiedStudent) {
         throw new Error("Verified college authentication required.");
       }
-      const privRef = doc(db, "items", itemId, "private", "details");
-      const snap = await getDoc(privRef);
-      return snap.exists() ? snap.data() : null;
+      const detailsMap = getStoredPrivateItemDetailsMap();
+      return detailsMap[itemId] || null;
     },
     [isVerifiedStudent]
   );
 
   const deleteItem = useCallback(
     async (itemId) => {
-      if (!isFirebaseConfigured || !db || !isVerifiedStudent) {
+      if (!isVerifiedStudent || !user?.uid) {
         throw new Error("Authentication required.");
       }
-      try {
-        await deleteDoc(doc(db, "items", itemId, "private", "details"));
-      } catch {
-        // Private doc may not exist if item was legacy/minimal
+
+      const items = getStoredItems();
+      const target = items.find((it) => it.id === itemId);
+      if (target && target.ownerId !== user.uid && !isAdmin) {
+        throw new Error("Unauthorized: You can only delete reports that you created.");
       }
-      await deleteDoc(doc(db, "items", itemId));
-      setAllItems((prev) => prev.filter((it) => it.id !== itemId));
+
+      const nextItems = items.filter((it) => it.id !== itemId);
+      saveStoredItems(nextItems);
+
+      const detailsMap = getStoredPrivateItemDetailsMap();
+      if (detailsMap[itemId]) {
+        const { [itemId]: _removed, ...restDetails } = detailsMap;
+        saveStoredPrivateItemDetailsMap(restDetails);
+      }
+
+      setAllItems(sortByCreatedDesc(nextItems));
     },
-    [isVerifiedStudent]
+    [isVerifiedStudent, user?.uid, isAdmin]
   );
 
   const markItemResolved = useCallback(
     async (itemId) => {
-      if (!isFirebaseConfigured || !db || !isVerifiedStudent || !user?.uid) {
+      if (!isVerifiedStudent || !user?.uid) {
         throw new Error("Authentication required.");
       }
       const now = new Date().toISOString();
-      await updateDoc(doc(db, "items", itemId), {
-        status: "Resolved",
-        resolvedAt: now,
-        resolvedBy: user.uid,
-        updatedAt: now,
-      });
+      const items = getStoredItems();
+      const updatedItems = items.map((it) =>
+        it.id === itemId
+          ? {
+              ...it,
+              status: "Resolved",
+              resolvedAt: now,
+              resolvedBy: user.uid,
+              updatedAt: now,
+            }
+          : it
+      );
+      saveStoredItems(updatedItems);
       await loadItems();
     },
     [isVerifiedStudent, user?.uid, loadItems]
@@ -266,7 +274,7 @@ export function ItemProvider({ children }) {
 
   const submitClaim = useCallback(
     async (item, claimData) => {
-      if (!isFirebaseConfigured || !db || !isVerifiedStudent || !user?.uid) {
+      if (!isVerifiedStudent || !user?.uid) {
         throw new Error("Verified college login is required to submit a claim.");
       }
       if (!item || !item.id) {
@@ -279,24 +287,22 @@ export function ItemProvider({ children }) {
         throw new Error("This item has already been marked as Resolved.");
       }
 
-      const duplicatePending = myClaims.some(
-        (c) => c.itemId === item.id && c.status === "Pending"
+      const existingClaims = getStoredClaims();
+      const duplicatePending = existingClaims.some(
+        (c) =>
+          c.itemId === item.id &&
+          c.claimantId === user.uid &&
+          c.status === "Pending"
       );
       if (duplicatePending) {
         throw new Error("You already have a pending claim for this item.");
       }
 
-      const claimRef = doc(collection(db, "claims"));
+      const claimId = generateId("claim");
       const now = new Date().toISOString();
 
-      const proofImageUrl = await uploadPrivateImageIfNeeded(
-        `claims/${claimRef.id}/${user.uid}`,
-        claimData.proofImageFile,
-        claimData.proofImageData
-      );
-
       const claimDoc = {
-        id: claimRef.id,
+        id: claimId,
         itemId: item.id,
         itemType: item.type,
         itemName: item.itemName,
@@ -312,7 +318,7 @@ export function ItemProvider({ children }) {
         incidentLocation: claimData.incidentLocation.trim(),
         uniqueMarks: claimData.uniqueMarks.trim(),
         additionalProof: (claimData.additionalProof || "").trim(),
-        proofImageUrl: proofImageUrl || "",
+        proofImageUrl: claimData.proofImageData || "",
         status: "Pending",
         ownerContact: null,
         reviewNote: "",
@@ -329,37 +335,41 @@ export function ItemProvider({ children }) {
         phone: (claimData.contactPhone || user.phone || "").trim(),
       };
 
-      const batch = writeBatch(db);
-      batch.set(claimRef, claimDoc);
-      batch.set(
-        doc(db, "claims", claimRef.id, "private", "contact"),
-        privateContactDoc
-      );
+      const prevContactsMap = getStoredClaimContactsMap();
+      const prevItems = getStoredItems();
 
-      if (item.status === "Lost" || item.status === "Found") {
-        batch.update(doc(db, "items", item.id), {
-          status: "Pending Claim",
-          updatedAt: now,
-        });
+      saveStoredClaimContactsMap({
+        ...prevContactsMap,
+        [claimId]: privateContactDoc,
+      });
+
+      try {
+        saveStoredClaims([claimDoc, ...existingClaims]);
+        if (item.status === "Lost" || item.status === "Found") {
+          saveStoredItems(
+            prevItems.map((it) =>
+              it.id === item.id
+                ? { ...it, status: "Pending Claim", updatedAt: now }
+                : it
+            )
+          );
+        }
+      } catch (err) {
+        saveStoredClaimContactsMap(prevContactsMap);
+        saveStoredClaims(existingClaims);
+        saveStoredItems(prevItems);
+        throw err;
       }
 
-      await batch.commit();
       await Promise.all([loadItems(), loadClaims()]);
       return claimDoc;
     },
-    [
-      isVerifiedStudent,
-      user,
-      myClaims,
-      uploadPrivateImageIfNeeded,
-      loadItems,
-      loadClaims,
-    ]
+    [isVerifiedStudent, user, loadItems, loadClaims]
   );
 
   const reviewClaim = useCallback(
     async (claim, decision, reviewNote = "") => {
-      if (!isFirebaseConfigured || !db || !isVerifiedStudent || !user?.uid) {
+      if (!isVerifiedStudent || !user?.uid) {
         throw new Error("Verified authentication required.");
       }
       if (claim.claimantId === user.uid) {
@@ -376,90 +386,110 @@ export function ItemProvider({ children }) {
       let ownerContact = null;
 
       if (decision === "Approved") {
-        const privSnap = await getDoc(
-          doc(db, "items", claim.itemId, "private", "details")
-        );
-        if (privSnap.exists()) {
-          const priv = privSnap.data();
+        const detailsMap = getStoredPrivateItemDetailsMap();
+        const priv = detailsMap[claim.itemId];
+        if (priv) {
           ownerContact = {
             name: priv.contactName || "",
             email: priv.contactEmail || "",
             phone: priv.contactPhone || "",
           };
         } else {
+          const users = getStoredUsers();
+          const ownerUser = users.find(
+            (u) => (u.uid || u.id) === claim.itemOwnerId
+          );
           ownerContact = {
-            name: user.name || "Campus Staff",
-            email: user.email || "",
-            phone: user.phone || "",
+            name: ownerUser?.name || user.name || "Campus Staff",
+            email: ownerUser?.email || user.email || "",
+            phone: ownerUser?.phone || user.phone || "",
           };
         }
       }
 
-      const batch = writeBatch(db);
-      batch.update(doc(db, "claims", claim.id), {
-        status: decision,
-        ownerContact,
-        reviewNote: (reviewNote || "").trim(),
-        reviewedBy: user.uid,
-        reviewedAt: now,
-        updatedAt: now,
-      });
+      const claims = getStoredClaims();
+      const updatedClaims = claims.map((c) =>
+        c.id === claim.id
+          ? {
+              ...c,
+              status: decision,
+              ownerContact,
+              reviewNote: (reviewNote || "").trim(),
+              reviewedBy: user.uid,
+              reviewedAt: now,
+              updatedAt: now,
+            }
+          : c
+      );
+      saveStoredClaims(updatedClaims);
+
+      const items = getStoredItems();
+      let updatedItems = items;
 
       if (decision === "Approved") {
-        batch.update(doc(db, "items", claim.itemId), {
-          status: "Claimed",
-          approvedClaimId: claim.id,
-          approvedClaimantId: claim.claimantId,
-          updatedAt: now,
-        });
+        updatedItems = items.map((it) =>
+          it.id === claim.itemId
+            ? {
+                ...it,
+                status: "Claimed",
+                approvedClaimId: claim.id,
+                approvedClaimantId: claim.claimantId,
+                updatedAt: now,
+              }
+            : it
+        );
       } else {
-        const itemSnap = await getDoc(doc(db, "items", claim.itemId));
-        if (itemSnap.exists() && itemSnap.data().status === "Pending Claim") {
-          const itemData = itemSnap.data();
-          const otherPending = incomingClaims.some(
+        const targetItem = items.find((it) => it.id === claim.itemId);
+        if (targetItem && targetItem.status === "Pending Claim") {
+          const otherPending = updatedClaims.some(
             (c) =>
               c.itemId === claim.itemId &&
               c.id !== claim.id &&
               c.status === "Pending"
           );
           if (!otherPending) {
-            batch.update(doc(db, "items", claim.itemId), {
-              status: itemData.type === "found" ? "Found" : "Lost",
-              updatedAt: now,
-            });
+            updatedItems = items.map((it) =>
+              it.id === claim.itemId
+                ? {
+                    ...it,
+                    status: targetItem.type === "found" ? "Found" : "Lost",
+                    updatedAt: now,
+                  }
+                : it
+            );
           }
         }
       }
 
-      await batch.commit();
+      saveStoredItems(updatedItems);
       await Promise.all([loadItems(), loadClaims()]);
     },
-    [isVerifiedStudent, user, isAdmin, incomingClaims, loadItems, loadClaims]
+    [isVerifiedStudent, user, isAdmin, loadItems, loadClaims]
   );
 
   const getApprovedClaimantContact = useCallback(
     async (claimId) => {
-      if (!isFirebaseConfigured || !db || !isVerifiedStudent) {
+      if (!isVerifiedStudent) {
         throw new Error("Authentication required.");
       }
-      const contactSnap = await getDoc(
-        doc(db, "claims", claimId, "private", "contact")
-      );
-      return contactSnap.exists() ? contactSnap.data() : null;
+      const contactsMap = getStoredClaimContactsMap();
+      return contactsMap[claimId] || null;
     },
     [isVerifiedStudent]
   );
 
   const submitModerationReport = useCallback(
     async ({ targetType, targetId, itemId = "", itemName = "", reportedUserId = "", reason }) => {
-      if (!isFirebaseConfigured || !db || !isVerifiedStudent || !user?.uid) {
+      if (!isVerifiedStudent || !user?.uid) {
         throw new Error("Verified college login is required.");
       }
       if (!(reason || "").trim()) {
         throw new Error("Please enter a reason for reporting.");
       }
 
-      await addDoc(collection(db, "moderationReports"), {
+      const reports = getStoredModerationReports();
+      const newReport = {
+        id: generateId("mod"),
         targetType,
         targetId,
         itemId,
@@ -470,76 +500,70 @@ export function ItemProvider({ children }) {
         reason: reason.trim(),
         status: "Open",
         createdAt: new Date().toISOString(),
-      });
+      };
+      saveStoredModerationReports([newReport, ...reports]);
     },
     [isVerifiedStudent, user]
   );
 
   const fetchAdminData = useCallback(async () => {
-    if (!isFirebaseConfigured || !db || !isAdmin) {
+    if (!isAdmin) {
       throw new Error("Admin authorization required.");
     }
 
-    const [usersSnap, itemsSnap, claimsSnap, reportsSnap, messagesSnap] =
-      await Promise.all([
-        getDocs(collection(db, "users")),
-        getDocs(collection(db, "items")),
-        getDocs(collection(db, "claims")),
-        getDocs(collection(db, "moderationReports")),
-        getDocs(collection(db, "contactMessages")),
-      ]);
-
+    initializePortalStorage();
     return {
-      students: sortByCreatedDesc(
-        usersSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
-      ),
-      items: sortByCreatedDesc(
-        itemsSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
-      ),
-      claims: sortByCreatedDesc(
-        claimsSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
-      ),
-      moderationReports: sortByCreatedDesc(
-        reportsSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
-      ),
-      contactMessages: sortByCreatedDesc(
-        messagesSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
-      ),
+      students: sortByCreatedDesc(getStoredUsers().map(sanitizeUser)),
+      items: sortByCreatedDesc(getStoredItems()),
+      claims: sortByCreatedDesc(getStoredClaims()),
+      moderationReports: sortByCreatedDesc(getStoredModerationReports()),
+      contactMessages: sortByCreatedDesc(getStoredContactMessages()),
     };
   }, [isAdmin]);
 
   const toggleUserSuspension = useCallback(
     async (targetUid, suspended) => {
-      if (!isFirebaseConfigured || !db || !isAdmin) {
+      if (!isAdmin) {
         throw new Error("Admin authorization required.");
       }
       if (targetUid === user?.uid) {
         throw new Error("You cannot suspend your own admin account.");
       }
-      await updateDoc(doc(db, "users", targetUid), {
-        suspended: Boolean(suspended),
-        updatedAt: new Date().toISOString(),
-      });
+      const users = getStoredUsers();
+      const updatedUsers = users.map((u) =>
+        (u.uid || u.id) === targetUid
+          ? { ...u, suspended: Boolean(suspended), updatedAt: new Date().toISOString() }
+          : u
+      );
+      saveStoredUsers(updatedUsers);
     },
     [isAdmin, user?.uid]
   );
 
   const updateModerationReport = useCallback(
     async (reportId, status, itemIdToFlag = "", flagged = null) => {
-      if (!isFirebaseConfigured || !db || !isAdmin) {
+      if (!isAdmin) {
         throw new Error("Admin authorization required.");
       }
       const now = new Date().toISOString();
-      await updateDoc(doc(db, "moderationReports", reportId), {
-        status,
-        reviewedBy: user?.uid || "",
-        reviewedAt: now,
-      });
+      const reports = getStoredModerationReports();
+      saveStoredModerationReports(
+        reports.map((r) =>
+          r.id === reportId
+            ? { ...r, status, reviewedBy: user?.uid || "", reviewedAt: now }
+            : r
+        )
+      );
+
       if (itemIdToFlag && flagged !== null) {
-        await updateDoc(doc(db, "items", itemIdToFlag), {
-          flagged: Boolean(flagged),
-          updatedAt: now,
-        });
+        const items = getStoredItems();
+        saveStoredItems(
+          items.map((it) =>
+            it.id === itemIdToFlag
+              ? { ...it, flagged: Boolean(flagged), updatedAt: now }
+              : it
+          )
+        );
       }
       await loadItems();
     },
@@ -547,16 +571,15 @@ export function ItemProvider({ children }) {
   );
 
   const saveContactMessage = useCallback(async (messageObj) => {
-    if (!isFirebaseConfigured || !db) {
-      throw new Error(
-        "Firebase is not configured yet. Please configure .env first."
-      );
-    }
-    const docRef = await addDoc(collection(db, "contactMessages"), {
+    initializePortalStorage();
+    const existing = getStoredContactMessages();
+    const savedMsg = {
       ...messageObj,
-      createdAt: new Date().toISOString(),
-    });
-    return { id: docRef.id, ...messageObj };
+      id: messageObj.id || generateId("msg"),
+      createdAt: messageObj.createdAt || new Date().toISOString(),
+    };
+    saveStoredContactMessages([savedMsg, ...existing]);
+    return savedMsg;
   }, []);
 
   return (
