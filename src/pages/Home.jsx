@@ -52,20 +52,20 @@ export default function Home() {
           </p>
         </Link>
         <Link to="/lost-items" className="card card-link">
-          <h3>🔍 Browse Items</h3>
+          <h3>🔍 Browse &amp; Match</h3>
           <p>
-            Verified students can browse active listings and submit ownership
-            claims for review.
+            Verified students can browse active listings and use the Similar
+            Item Finder to spot potential matches.
           </p>
         </Link>
       </section>
 
       <section className="how-it-works">
-        <h2>How Ownership Verification Works</h2>
+        <h2>How Campus Recovery Works</h2>
         <div className="steps">
           <div className="step">
             <h3>1</h3>
-            <p>Sign up and verify your official college email ID.</p>
+            <p>Sign up with your official college email ID.</p>
           </div>
           <div className="step">
             <h3>2</h3>
@@ -77,8 +77,8 @@ export default function Home() {
           <div className="step">
             <h3>3</h3>
             <p>
-              Submit an ownership claim with identifying proof; contacts unlock
-              only after approval.
+              Use the Similar Item Finder to match lost and found reports and
+              mark items resolved once recovered.
             </p>
           </div>
         </div>
@@ -100,10 +100,10 @@ export default function Home() {
           </p>
         </div>
         <div className="card">
-          <h3>🤝 Direct Handover</h3>
+          <h3>🤝 Smart Matching</h3>
           <p>
-            Once a claim is approved, verified phone &amp; email details are
-            shared for direct campus pickup.
+            Automatically compares item names, categories, locations, and dates
+            to surface similar items.
           </p>
         </div>
       </section>
@@ -113,15 +113,15 @@ export default function Home() {
           <>
             <h2>Welcome, {user.name}!</h2>
             <p>
-              Your college email is verified. Manage your reports, track claims,
-              or review incoming ownership requests.
+              Your college email is verified. Manage your reports, browse active
+              listings, or find similar items.
             </p>
             <div className="hero-buttons" style={{ justifyContent: "center" }}>
-              <Link to="/my-claims" className="primary-btn">
-                View My Claims
+              <Link to="/lost-items" className="primary-btn">
+                Browse Lost Items
               </Link>
-              <Link to="/review-claims" className="primary-btn">
-                Review Incoming Claims
+              <Link to="/found-items" className="primary-btn">
+                Browse Found Items
               </Link>
             </div>
           </>
@@ -130,7 +130,7 @@ export default function Home() {
             <h2>Verify Your College Email to Access the Portal</h2>
             <p>
               Sign up with your official student email ID to browse campus
-              listings, report items, and submit verified claims.
+              listings, report items, and find matches.
             </p>
             <Link to="/signup" className="primary-btn">
               Get Started

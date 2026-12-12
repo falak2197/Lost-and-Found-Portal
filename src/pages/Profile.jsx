@@ -17,8 +17,6 @@ export default function Profile() {
   const { user, isAdmin, updateUserProfile } = useAuth();
   const {
     myItems,
-    myClaims,
-    incomingClaims,
     loadingItems,
     markItemResolved,
     deleteItem,
@@ -74,9 +72,9 @@ export default function Profile() {
   };
 
   const resolvedCount = myItems.filter((i) => i.status === "Resolved").length;
-  const pendingIncoming = incomingClaims.filter(
-    (c) => c.status === "Pending"
-  ).length;
+  const activeCount = myItems.length - resolvedCount;
+  const lostCount = myItems.filter((i) => i.type === "lost").length;
+  const foundCount = myItems.filter((i) => i.type === "found").length;
 
   return (
     <div className="portal-page">
@@ -213,16 +211,16 @@ export default function Profile() {
                 <span>Total Reports</span>
               </div>
               <div className="stat-mini-box">
+                <strong>{activeCount}</strong>
+                <span>Active Reports</span>
+              </div>
+              <div className="stat-mini-box">
+                <strong>{lostCount} / {foundCount}</strong>
+                <span>Lost / Found</span>
+              </div>
+              <div className="stat-mini-box">
                 <strong>{resolvedCount}</strong>
                 <span>Resolved Items</span>
-              </div>
-              <div className="stat-mini-box">
-                <strong>{myClaims.length}</strong>
-                <span>Claims Submitted</span>
-              </div>
-              <div className="stat-mini-box">
-                <strong>{pendingIncoming}</strong>
-                <span>Pending Reviews</span>
               </div>
             </div>
 
@@ -233,11 +231,11 @@ export default function Profile() {
               <Link to="/report-found" className="report-action-pill secondary">
                 + Report Found Item
               </Link>
-              <Link to="/my-claims" className="report-action-pill secondary">
-                🛡️ My Claims ({myClaims.length})
+              <Link to="/lost-items" className="report-action-pill secondary">
+                Browse Lost Items
               </Link>
-              <Link to="/review-claims" className="report-action-pill secondary">
-                📋 Review Claims ({pendingIncoming} pending)
+              <Link to="/found-items" className="report-action-pill secondary">
+                Browse Found Items
               </Link>
             </div>
           </div>

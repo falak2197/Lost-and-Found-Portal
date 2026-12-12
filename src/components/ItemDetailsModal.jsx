@@ -1,12 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import SimilarItemsSection from "./SimilarItemsSection";
 import {
   formatDate,
   getCategoryLabel,
   getStatusBadgeClass,
 } from "../utils/storage";
-import { processImageFile } from "../utils/imageUtils";
-import { validateClaimForm } from "../utils/validation";
+import { findSimilarItemsFromStorage } from "../utils/similarItems";
 import { useAuth } from "../context/AuthContext";
 import { useItems } from "../context/ItemContext";
 
@@ -19,29 +18,25 @@ export default function ItemDetailsModal({
   onClose,
   onDeleteConfirm,
 }) {
-  const { user, isAdmin } = useAuth();
+  const { isAdmin, isItemOwner } = useAuth();
   const {
-    myClaims,
     getPrivateItemDetails,
-    submitClaim,
     markItemResolved,
     submitModerationReport,
     showToast,
   } = useItems();
 
+  const [inspectedMatch, setInspectedMatch] = useState(null);
+  const [searchingSimilar, setSearchingSimilar] = useState(false);
+  const [similarResult, setSimilarResult] = useState({
+    hasSearched: false,
+    matches: [],
+    totalCandidatesAvailable: 0,
+  });
+
   // Private details fetched ONLY when owner or admin
   const [privateDetails, setPrivateDetails] = useState(null);
   const [loadingPrivate, setLoadingPrivate] = useState(false);
-
-  // Claim form state
-  const [identifyingDetails, setIdentifyingDetails] = useState("");
-  const [incidentDate, setIncidentDate] = useState("");
-  const [incidentLocation, setIncidentLocation] = useState("");
-  const [uniqueMarks, setUniqueMarks] = useState("");
-  const [additionalProof, setAdditionalProof] = useState("");
-  const [contactPhone, setContactPhone] = useState("");
-  const [proofImageFile, setProofImageFile] = useState(null);
-  const [proofImageData, setProofImageData] = useState("");
 
   // Suspicious report form state
   const [reportReason, setReportReason] = useState("");
@@ -51,43 +46,40 @@ export default function ItemDetailsModal({
   const [deleting, setDeleting] = useState(false);
   const [resolving, setResolving] = useState(false);
   const closeTimerRef = useRef(null);
+  const similarSectionRef = useRef(null);
 
-  const canAccessPrivate = Boolean(item && (isOwner || isAdmin));
-
-  const userClaimForItem = item
-    ? myClaims.find((c) => c.itemId === item.id)
-    : null;
-  const approvedClaim =
-    userClaimForItem && userClaimForItem.status === "Approved"
-      ? userClaimForItem
-      : null;
+  const activeItem = inspectedMatch || item;
+  const activeIsOwner = inspectedMatch ? isItemOwner(inspectedMatch) : isOwner;
+  const canAccessPrivate = Boolean(activeItem && (activeIsOwner || isAdmin));
 
   useEffect(() => {
-    setIdentifyingDetails("");
-    setIncidentDate(item?.date || "");
-    setIncidentLocation("");
-    setUniqueMarks("");
-    setAdditionalProof("");
-    setContactPhone(user?.phone || "");
-    setProofImageFile(null);
-    setProofImageData("");
+    setInspectedMatch(null);
+    setSearchingSimilar(false);
+    setSimilarResult({
+      hasSearched: false,
+      matches: [],
+      totalCandidatesAvailable: 0,
+    });
+  }, [item]);
+
+  useEffect(() => {
     setReportReason("");
     setFeedback({ type: "", text: "" });
     setSubmitting(false);
     setDeleting(false);
     setResolving(false);
-  }, [item, mode, user?.phone]);
+  }, [activeItem, mode]);
 
   useEffect(() => {
     let active = true;
     async function loadPrivate() {
-      if (!item || !canAccessPrivate || mode !== "view") {
+      if (!activeItem || !canAccessPrivate || mode !== "view") {
         setPrivateDetails(null);
         return;
       }
       setLoadingPrivate(true);
       try {
-        const priv = await getPrivateItemDetails(item.id);
+        const priv = await getPrivateItemDetails(activeItem.id);
         if (active) setPrivateDetails(priv);
       } catch {
         if (active) setPrivateDetails(null);
@@ -99,7 +91,7 @@ export default function ItemDetailsModal({
     return () => {
       active = false;
     };
-  }, [item, canAccessPrivate, mode, getPrivateItemDetails]);
+  }, [activeItem, canAccessPrivate, mode, getPrivateItemDetails]);
 
   useEffect(() => {
     return () => {
@@ -118,83 +110,38 @@ export default function ItemDetailsModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [item, onClose]);
 
-  if (!item) return null;
+  if (!activeItem) return null;
 
-  const isFound = (item.type || type) === "found";
-  const categoryLabel = getCategoryLabel(item.category);
-  const dateLabel = formatDate(item.date);
-  const statusLabel = item.status || (isFound ? "Found" : "Lost");
+  const isFound = (activeItem.type || type) === "found";
+  const categoryLabel = getCategoryLabel(activeItem.category);
+  const dateLabel = formatDate(activeItem.date);
+  const statusLabel = activeItem.status || (isFound ? "Found" : "Lost");
   const isResolved = statusLabel === "Resolved";
 
   let modalTitle = isFound ? "Found Item Details" : "Lost Item Details";
-  if (mode === "claim") {
-    modalTitle = `🛡️ Submit Ownership Claim: ${item.itemName}`;
-  } else if (mode === "report") {
-    modalTitle = `🚩 Report Suspicious Listing`;
+  if (mode === "report") {
+    modalTitle = "🚩 Report Suspicious Listing";
   } else if (mode === "delete") {
     modalTitle = "🗑️ Confirm Delete Report";
   }
 
-  const handleProofFileChange = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) {
-      setProofImageFile(null);
-      setProofImageData("");
-      return;
-    }
-    try {
-      const compressed = await processImageFile(file, 600, 600, 0.78);
-      setProofImageFile(file);
-      setProofImageData(compressed);
-    } catch (err) {
-      setFeedback({ type: "error", text: err.message });
-    }
-  };
-
-  const handleClaimSubmit = async (e) => {
-    e.preventDefault();
-    setFeedback({ type: "", text: "" });
-
-    const validation = validateClaimForm({
-      identifyingDetails,
-      incidentDate,
-      incidentLocation,
-      uniqueMarks,
-      contactPhone,
+  const handleFindSimilarClick = () => {
+    setSearchingSimilar(true);
+    const result = findSimilarItemsFromStorage(activeItem, {
+      targetType: isFound ? "lost" : "found",
     });
-    if (!validation.valid) {
-      setFeedback({ type: "error", text: validation.error });
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      await submitClaim(item, {
-        identifyingDetails,
-        incidentDate,
-        incidentLocation,
-        uniqueMarks,
-        additionalProof,
-        contactPhone,
-        proofImageFile,
-        proofImageData,
+    setSimilarResult({
+      hasSearched: true,
+      matches: result.matches,
+      totalCandidatesAvailable: result.totalCandidatesAvailable,
+    });
+    setSearchingSimilar(false);
+    setTimeout(() => {
+      similarSectionRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
       });
-
-      setFeedback({
-        type: "success",
-        text: "✅ Claim submitted! The item owner or campus admin will review your verification details.",
-      });
-      showToast(`🛡️ Claim submitted for "${item.itemName}"`);
-      closeTimerRef.current = setTimeout(() => {
-        onClose();
-      }, 1600);
-    } catch (err) {
-      setFeedback({
-        type: "error",
-        text: err.message || "Failed to submit claim.",
-      });
-      setSubmitting(false);
-    }
+    }, 50);
   };
 
   const handleReportSubmit = async (e) => {
@@ -212,10 +159,10 @@ export default function ItemDetailsModal({
     try {
       await submitModerationReport({
         targetType: "item",
-        targetId: item.id,
-        itemId: item.id,
-        itemName: item.itemName,
-        reportedUserId: item.ownerId || "",
+        targetId: activeItem.id,
+        itemId: activeItem.id,
+        itemName: activeItem.itemName,
+        reportedUserId: activeItem.ownerId || "",
         reason: reportReason,
       });
       setFeedback({
@@ -235,8 +182,8 @@ export default function ItemDetailsModal({
   const handleResolveClick = async () => {
     setResolving(true);
     try {
-      await markItemResolved(item.id);
-      showToast(`✅ "${item.itemName}" has been marked as Resolved!`);
+      await markItemResolved(activeItem.id);
+      showToast(`✅ "${activeItem.itemName}" has been marked as Resolved!`);
       onClose();
     } catch (err) {
       showToast(err.message || "Failed to mark as resolved.", "error");
@@ -247,18 +194,14 @@ export default function ItemDetailsModal({
   const handleDeleteClick = async () => {
     setDeleting(true);
     try {
-      await onDeleteConfirm(item);
+      await onDeleteConfirm(activeItem);
       onClose();
-      showToast(`🗑️ Report for "${item.itemName}" has been deleted.`);
+      showToast(`🗑️ Report for "${activeItem.itemName}" has been deleted.`);
     } catch (err) {
       showToast(err.message || "Unauthorized action.", "error");
       setDeleting(false);
     }
   };
-
-  const ownerEmailSubject = encodeURIComponent(
-    `Verified Campus Claim Approved: ${item.itemName}`
-  );
 
   return (
     <div
@@ -286,18 +229,32 @@ export default function ItemDetailsModal({
         </div>
 
         <div className="modal-body-content">
+          {inspectedMatch && (
+            <button
+              type="button"
+              className="similar-back-btn"
+              onClick={() => {
+                setInspectedMatch(null);
+                onModeChange("view");
+              }}
+            >
+              ← Back to {item?.itemName || "Lost Item"}
+            </button>
+          )}
+
           {mode === "view" && (
             <div className="modal-item-info">
               <div className="modal-privacy-note">
                 🔒 For campus security, exact brand/serial details, private photos,
-                and contact information are hidden until ownership is verified.
+                and personal contact information remain protected for authorized
+                owners and college staff.
               </div>
 
               <table className="modal-table">
                 <tbody>
                   <tr>
                     <th>Generic Item Name</th>
-                    <td>{item.itemName}</td>
+                    <td>{activeItem.itemName}</td>
                   </tr>
                   <tr>
                     <th>Category</th>
@@ -317,24 +274,58 @@ export default function ItemDetailsModal({
                   </tr>
                   <tr>
                     <th>{isFound ? "Approx. Location Found" : "Approx. Location Lost"}</th>
-                    <td>{item.location}</td>
+                    <td>{activeItem.location}</td>
                   </tr>
                   <tr>
                     <th>{isFound ? "Date Found" : "Date Lost"}</th>
                     <td>{dateLabel}</td>
                   </tr>
-                  {item.time && (
+                  {activeItem.time && (
                     <tr>
                       <th>Approx. Time</th>
-                      <td>{item.time}</td>
+                      <td>{activeItem.time}</td>
                     </tr>
                   )}
                   <tr>
                     <th>Basic Description</th>
-                    <td>{item.description}</td>
+                    <td>{activeItem.description}</td>
                   </tr>
                 </tbody>
               </table>
+
+              {!isFound && !inspectedMatch && (
+                <>
+                  <div className="similar-finder-bar compact">
+                    <div className="similar-finder-bar-text">
+                      <strong>Similar Item Finder</strong>
+                      <p>Search active found items for possible matches.</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="find-similar-btn"
+                      disabled={searchingSimilar}
+                      onClick={handleFindSimilarClick}
+                    >
+                      {searchingSimilar ? "Searching..." : "Find Similar Items"}
+                    </button>
+                  </div>
+
+                  <div ref={similarSectionRef}>
+                    <SimilarItemsSection
+                      compact
+                      matches={similarResult.matches}
+                      totalCandidatesAvailable={similarResult.totalCandidatesAvailable}
+                      targetType="found"
+                      loading={searchingSimilar}
+                      hasSearched={similarResult.hasSearched}
+                      onViewDetails={(matchedItem) => {
+                        setInspectedMatch(matchedItem);
+                        onModeChange("view");
+                      }}
+                    />
+                  </div>
+                </>
+              )}
 
               {/* Authorized Private Section: Owner or Admin ONLY */}
               {canAccessPrivate && (
@@ -399,70 +390,8 @@ export default function ItemDetailsModal({
                 </div>
               )}
 
-              {/* Approved Claimant Contact Reveal (NO Chat Portal) */}
-              {!isOwner && approvedClaim && approvedClaim.ownerContact && (
-                <div className="modal-contact-card" style={{ marginTop: "16px" }}>
-                  <h4>✅ Claim Approved — Owner / Finder Contact Details</h4>
-                  <p>
-                    <strong>Name:</strong>{" "}
-                    {approvedClaim.ownerContact.name || "Not provided"}
-                  </p>
-                  <p>
-                    <strong>Email:</strong>{" "}
-                    {approvedClaim.ownerContact.email || "Not provided"}
-                  </p>
-                  <p>
-                    <strong>Phone:</strong>{" "}
-                    {approvedClaim.ownerContact.phone || "Not provided"}
-                  </p>
-                  <div className="contact-quick-buttons">
-                    {approvedClaim.ownerContact.phone && (
-                      <a
-                        href={`tel:${approvedClaim.ownerContact.phone}`}
-                        className="call-btn"
-                      >
-                        📞 Call {approvedClaim.ownerContact.phone}
-                      </a>
-                    )}
-                    {approvedClaim.ownerContact.email && (
-                      <a
-                        href={`mailto:${approvedClaim.ownerContact.email}?subject=${ownerEmailSubject}`}
-                        className="email-btn"
-                      >
-                        ✉️ Email {approvedClaim.ownerContact.email}
-                      </a>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {!isOwner && userClaimForItem && userClaimForItem.status === "Pending" && (
-                <div className="claim-status-banner pending">
-                  ⏳ You have a <strong>Pending</strong> claim on this item.{" "}
-                  <Link to="/my-claims" onClick={onClose}>
-                    View in My Claims
-                  </Link>
-                </div>
-              )}
-
-              {!isOwner && userClaimForItem && userClaimForItem.status === "Rejected" && (
-                <div className="claim-status-banner rejected">
-                  ❌ Your previous claim for this item was <strong>Rejected</strong>.
-                </div>
-              )}
-
               <div className="modal-actions-row">
-                {!isOwner && !isResolved && !userClaimForItem?.status?.match(/Pending|Approved/) && (
-                  <button
-                    type="button"
-                    className="modal-primary-btn"
-                    onClick={() => onModeChange("claim")}
-                  >
-                    🛡️ Claim This Item
-                  </button>
-                )}
-
-                {!isOwner && (
+                {!activeIsOwner && (
                   <button
                     type="button"
                     className="modal-secondary-btn"
@@ -472,7 +401,7 @@ export default function ItemDetailsModal({
                   </button>
                 )}
 
-                {(isOwner || isAdmin) && !isResolved && (
+                {(activeIsOwner || isAdmin) && !isResolved && (
                   <button
                     type="button"
                     className="modal-primary-btn resolve-action-btn"
@@ -483,7 +412,7 @@ export default function ItemDetailsModal({
                   </button>
                 )}
 
-                {(isOwner || isAdmin) && (
+                {(activeIsOwner || isAdmin) && (
                   <button
                     type="button"
                     className="delete-btn"
@@ -497,148 +426,13 @@ export default function ItemDetailsModal({
             </div>
           )}
 
-          {mode === "claim" && (
-            <form onSubmit={handleClaimSubmit} className="claim-modal-form">
-              <div className="modal-privacy-note">
-                🛡️ Prove ownership by entering specific details about this item.
-                Your contact information stays private unless your claim is approved.
-              </div>
-
-              <div className="claim-field">
-                <label htmlFor="claim-identifying">
-                  Item-Specific Identifying Details (Brand, Model, Color, Serial){" "}
-                  <span>*</span>
-                </label>
-                <input
-                  id="claim-identifying"
-                  type="text"
-                  required
-                  value={identifyingDetails}
-                  onChange={(e) => setIdentifyingDetails(e.target.value)}
-                  placeholder="e.g., Apple AirPods Pro 2nd Gen, serial ending in K9Q"
-                />
-              </div>
-
-              <div className="claim-field-row">
-                <div className="claim-field">
-                  <label htmlFor="claim-date">
-                    Approx. Date Lost / Seen <span>*</span>
-                  </label>
-                  <input
-                    id="claim-date"
-                    type="date"
-                    required
-                    value={incidentDate}
-                    onChange={(e) => setIncidentDate(e.target.value)}
-                  />
-                </div>
-                <div className="claim-field">
-                  <label htmlFor="claim-location">
-                    Approx. Campus Location <span>*</span>
-                  </label>
-                  <input
-                    id="claim-location"
-                    type="text"
-                    required
-                    value={incidentLocation}
-                    onChange={(e) => setIncidentLocation(e.target.value)}
-                    placeholder="e.g., Central Library 2nd floor table 4"
-                  />
-                </div>
-              </div>
-
-              <div className="claim-field">
-                <label htmlFor="claim-marks">
-                  Unique Identifying Marks / Scratches / Contents <span>*</span>
-                </label>
-                <textarea
-                  id="claim-marks"
-                  rows="3"
-                  required
-                  value={uniqueMarks}
-                  onChange={(e) => setUniqueMarks(e.target.value)}
-                  placeholder="Describe stickers, scratches, engravings, wallpaper, or items inside..."
-                />
-              </div>
-
-              <div className="claim-field">
-                <label htmlFor="claim-proof">
-                  Additional Proof (Receipt, Photo ID match, Notes)
-                </label>
-                <textarea
-                  id="claim-proof"
-                  rows="2"
-                  value={additionalProof}
-                  onChange={(e) => setAdditionalProof(e.target.value)}
-                  placeholder="Any extra proof that confirms ownership..."
-                />
-              </div>
-
-              <div className="claim-field-row">
-                <div className="claim-field">
-                  <label htmlFor="claim-phone">
-                    Your Contact Phone (Shared only if approved) <span>*</span>
-                  </label>
-                  <input
-                    id="claim-phone"
-                    type="tel"
-                    required
-                    value={contactPhone}
-                    onChange={(e) => setContactPhone(e.target.value)}
-                    placeholder="Enter your phone number"
-                  />
-                </div>
-                <div className="claim-field">
-                  <label htmlFor="claim-proof-img">
-                    Proof Photo (Optional)
-                  </label>
-                  <input
-                    id="claim-proof-img"
-                    type="file"
-                    accept="image/*"
-                    onChange={handleProofFileChange}
-                  />
-                </div>
-              </div>
-
-              {feedback.text && (
-                <div
-                  className={
-                    feedback.type === "success"
-                      ? "success-message"
-                      : "error-message"
-                  }
-                >
-                  {feedback.text}
-                </div>
-              )}
-
-              <div className="modal-actions-row">
-                <button
-                  type="button"
-                  className="modal-secondary-btn"
-                  onClick={() => onModeChange("view")}
-                >
-                  Back
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="modal-primary-btn"
-                >
-                  {submitting ? "Submitting Claim..." : "Submit Ownership Claim"}
-                </button>
-              </div>
-            </form>
-          )}
-
           {mode === "report" && (
-            <form onSubmit={handleReportSubmit} className="claim-modal-form">
+            <form onSubmit={handleReportSubmit} className="report-modal-form">
               <p style={{ fontSize: "14px", color: "#475569", marginBottom: "14px" }}>
                 Help keep the campus portal safe. Report fake, spam, or suspicious
                 listings for review by college staff.
               </p>
-              <div className="claim-field">
+              <div className="report-field">
                 <label htmlFor="moderation-reason">
                   Reason for Reporting <span>*</span>
                 </label>
@@ -695,7 +489,7 @@ export default function ItemDetailsModal({
                 Are you sure you want to permanently delete the report for:
                 <br />
                 <strong style={{ fontSize: "18px", color: "#1e293b" }}>
-                  "{item.itemName}"
+                  "{activeItem.itemName}"
                 </strong>
                 ?
               </p>

@@ -8,15 +8,7 @@ export const DEFAULT_LOST_PLACEHOLDER =
 export const DEFAULT_FOUND_PLACEHOLDER =
   "https://placehold.co/400x250/e8f4f0/16a34a?text=Found+Item";
 
-export const ITEM_STATUSES = [
-  "Lost",
-  "Found",
-  "Pending Claim",
-  "Claimed",
-  "Resolved",
-];
-
-export const CLAIM_STATUSES = ["Pending", "Approved", "Rejected"];
+export const ITEM_STATUSES = ["Lost", "Found", "Resolved"];
 
 export const CATEGORY_OPTIONS = [
   { value: "electronics", label: "Electronics" },
@@ -27,6 +19,7 @@ export const CATEGORY_OPTIONS = [
   { value: "clothing", label: "Clothing & Accessories" },
   { value: "jewellery", label: "Watches & Jewellery" },
   { value: "books", label: "Books & Stationery" },
+  { value: "bottle", label: "Bottle" },
   { value: "other", label: "Other" },
 ];
 
@@ -103,8 +96,6 @@ export const STORAGE_KEYS = {
   CURRENT_USER_ID: "lf_portal_current_user_id",
   ITEMS: "lf_portal_items",
   PRIVATE_ITEM_DETAILS: "lf_portal_private_item_details",
-  CLAIMS: "lf_portal_claims",
-  CLAIM_CONTACTS: "lf_portal_claim_contacts",
   MODERATION_REPORTS: "lf_portal_moderation_reports",
   CONTACT_MESSAGES: "lf_portal_contact_messages",
   INITIALIZED: "lf_portal_initialized",
@@ -254,8 +245,6 @@ export function initializePortalStorage() {
       description: "White wireless earbuds charging case found near window seats.",
       status: "Found",
       flagged: false,
-      approvedClaimId: null,
-      approvedClaimantId: null,
       createdAt: now,
       updatedAt: now,
     },
@@ -272,8 +261,6 @@ export function initializePortalStorage() {
       description: "Slim black bifold wallet lost during lunch break.",
       status: "Lost",
       flagged: false,
-      approvedClaimId: null,
-      approvedClaimantId: null,
       createdAt: now,
       updatedAt: now,
     },
@@ -309,8 +296,6 @@ export function initializePortalStorage() {
   writeStorage(STORAGE_KEYS.USERS, seedUsers);
   writeStorage(STORAGE_KEYS.ITEMS, seedItems);
   writeStorage(STORAGE_KEYS.PRIVATE_ITEM_DETAILS, seedPrivateDetails);
-  writeStorage(STORAGE_KEYS.CLAIMS, []);
-  writeStorage(STORAGE_KEYS.CLAIM_CONTACTS, {});
   writeStorage(STORAGE_KEYS.MODERATION_REPORTS, []);
   writeStorage(STORAGE_KEYS.CONTACT_MESSAGES, []);
   window.localStorage.setItem(STORAGE_KEYS.INITIALIZED, "true");
@@ -360,22 +345,6 @@ export function getStoredPrivateItemDetailsMap() {
 
 export function saveStoredPrivateItemDetailsMap(detailsMap) {
   writeStorage(STORAGE_KEYS.PRIVATE_ITEM_DETAILS, detailsMap);
-}
-
-export function getStoredClaims() {
-  return readStorage(STORAGE_KEYS.CLAIMS, []);
-}
-
-export function saveStoredClaims(claims) {
-  writeStorage(STORAGE_KEYS.CLAIMS, claims);
-}
-
-export function getStoredClaimContactsMap() {
-  return readStorage(STORAGE_KEYS.CLAIM_CONTACTS, {});
-}
-
-export function saveStoredClaimContactsMap(contactsMap) {
-  writeStorage(STORAGE_KEYS.CLAIM_CONTACTS, contactsMap);
 }
 
 export function getStoredModerationReports() {
@@ -443,10 +412,6 @@ export function getStatusBadgeClass(status) {
   switch (status) {
     case "Found":
       return "found-badge";
-    case "Pending Claim":
-      return "pending-badge";
-    case "Claimed":
-      return "claimed-badge";
     case "Resolved":
       return "resolved-badge";
     default:

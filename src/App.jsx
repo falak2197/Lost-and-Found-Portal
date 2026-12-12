@@ -25,8 +25,6 @@ import Signup from "./pages/Signup";
 import Contact from "./pages/Contact";
 import Loading from "./pages/Loading";
 import Profile from "./pages/Profile";
-import MyClaims from "./pages/MyClaims";
-import ReviewClaims from "./pages/ReviewClaims";
 import AdminDashboard from "./pages/AdminDashboard";
 
 function ScrollToTopAndTitle() {
@@ -46,8 +44,6 @@ function ScrollToTopAndTitle() {
       "/signup": "Student Sign Up | Campus Lost & Found Portal",
       "/contact": "Contact | Campus Lost & Found Portal",
       "/profile": "My Profile | Campus Lost & Found Portal",
-      "/my-claims": "My Claims | Campus Lost & Found Portal",
-      "/review-claims": "Review Claims | Campus Lost & Found Portal",
       "/admin": "Admin Dashboard | Campus Lost & Found Portal",
       "/loading": "Loading | Campus Lost & Found Portal",
     };
@@ -161,22 +157,6 @@ export default function App() {
               element={
                 <VerifiedStudentRoute>
                   <Profile />
-                </VerifiedStudentRoute>
-              }
-            />
-            <Route
-              path="/my-claims"
-              element={
-                <VerifiedStudentRoute>
-                  <MyClaims />
-                </VerifiedStudentRoute>
-              }
-            />
-            <Route
-              path="/review-claims"
-              element={
-                <VerifiedStudentRoute>
-                  <ReviewClaims />
                 </VerifiedStudentRoute>
               }
             />

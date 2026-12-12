@@ -102,52 +102,6 @@ export function validateReportForm(fields, type = "lost") {
   return { valid: true, error: "", field: "" };
 }
 
-export function validateClaimForm(fields) {
-  const identifyingDetails = (fields.identifyingDetails || "").trim();
-  const incidentDate = (fields.incidentDate || "").trim();
-  const incidentLocation = (fields.incidentLocation || "").trim();
-  const uniqueMarks = (fields.uniqueMarks || "").trim();
-  const contactPhone = (fields.contactPhone || "").trim();
-
-  if (!identifyingDetails || identifyingDetails.length < 5) {
-    return {
-      valid: false,
-      error: "Please provide item-specific identifying details (e.g., exact brand, model, color, or serial number).",
-      field: "identifyingDetails",
-    };
-  }
-  if (!incidentDate) {
-    return {
-      valid: false,
-      error: "Please enter the approximate date when you lost or last saw the item.",
-      field: "incidentDate",
-    };
-  }
-  if (!incidentLocation) {
-    return {
-      valid: false,
-      error: "Please specify the approximate campus location where the item was lost/found.",
-      field: "incidentLocation",
-    };
-  }
-  if (!uniqueMarks || uniqueMarks.length < 4) {
-    return {
-      valid: false,
-      error: "Please describe unique identifying marks, stickers, scratches, or contents.",
-      field: "uniqueMarks",
-    };
-  }
-  if (!contactPhone || contactPhone.replace(/\D/g, "").length < 7) {
-    return {
-      valid: false,
-      error: "Please provide a valid phone number (shared only if your claim is approved).",
-      field: "contactPhone",
-    };
-  }
-
-  return { valid: true, error: "", field: "" };
-}
-
 export function validateLoginForm({ email, password }) {
   const emailCheck = validateCollegeEmailInput(email);
   if (!emailCheck.valid) {

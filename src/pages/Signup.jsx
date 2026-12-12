@@ -207,7 +207,7 @@ export default function Signup() {
               wrapperClassName="input-box"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="Shared only after claim approval"
+              placeholder="Kept private on your profile"
             />
 
             <FormInput

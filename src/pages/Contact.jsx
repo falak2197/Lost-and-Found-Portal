@@ -100,7 +100,7 @@ export default function Contact() {
             <h2>Get In Touch</h2>
             <p className="info-intro">
               If you have questions about college email verification, suspicious
-              claims, or item handovers, contact the campus Lost &amp; Found desk.
+              listings, or item recovery, contact the campus Lost &amp; Found desk.
             </p>
             <div className="info-card">
               <div className="info-icon">📧</div>

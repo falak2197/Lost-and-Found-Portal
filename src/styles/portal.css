@@ -1,5 +1,5 @@
 /* ============================================================
-   portal.css — Profile, My Claims, Review Claims & Admin UI
+   portal.css — Profile & Admin UI
    Matches existing #2563eb / #f59e0b / #f5f7fb theme
    ============================================================ */
 
@@ -281,30 +281,8 @@
   border-color: #2563eb;
 }
 
-/* Claim Cards & Side-by-Side Comparison */
-.portal-page .claims-list {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.portal-page .claim-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid #e5e7eb;
-  margin-bottom: 14px;
-}
-
-.portal-page .claim-card-top h3 {
-  font-size: 20px;
-  color: #111827;
-  margin-top: 6px;
-}
-
-.portal-page .claim-status-pill {
+/* Account Status Pills */
+.portal-page .account-status-pill {
   display: inline-block;
   padding: 5px 14px;
   border-radius: 999px;
@@ -313,98 +291,14 @@
   white-space: nowrap;
 }
 
-.portal-page .claim-status-pill.pending {
-  background: #fef3c7;
-  color: #b45309;
-}
-
-.portal-page .claim-status-pill.approved {
+.portal-page .account-status-pill.approved {
   background: #dcfce7;
   color: #15803d;
 }
 
-.portal-page .claim-status-pill.rejected {
+.portal-page .account-status-pill.rejected {
   background: #fee2e2;
   color: #b91c1c;
-}
-
-.portal-page .claim-details-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
-  margin-bottom: 12px;
-}
-
-.portal-page .claim-details-grid strong {
-  display: block;
-  font-size: 12px;
-  color: #6b7280;
-  margin-bottom: 3px;
-}
-
-.portal-page .claim-details-grid p {
-  font-size: 14px;
-  color: #111827;
-}
-
-.portal-page .comparison-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-bottom: 14px;
-}
-
-.portal-page .comparison-box {
-  padding: 16px;
-  border-radius: 12px;
-  font-size: 13px;
-  line-height: 1.65;
-}
-
-.portal-page .comparison-box h4 {
-  font-size: 14px;
-  margin-bottom: 8px;
-}
-
-.portal-page .claimant-box {
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-}
-
-.portal-page .private-box {
-  background: #eef4ff;
-  border: 1px solid #bfdbfe;
-}
-
-.portal-page .comparison-img {
-  width: 100%;
-  max-height: 180px;
-  object-fit: cover;
-  border-radius: 8px;
-  margin-top: 10px;
-}
-
-.portal-page .review-action-bar {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  margin-top: 12px;
-  flex-wrap: wrap;
-}
-
-.portal-page .review-note-input {
-  flex: 1;
-  min-width: 220px;
-  padding: 10px 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  font-size: 13px;
-}
-
-.portal-page .review-btns {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
 }
 
 /* Small Action Buttons */
@@ -450,7 +344,7 @@
 /* Admin Stats & Table */
 .portal-page .admin-stats-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 16px;
   margin-bottom: 24px;
 }
@@ -514,9 +408,7 @@
 }
 
 @media (max-width: 900px) {
-  .portal-page .profile-grid,
-  .portal-page .comparison-grid,
-  .portal-page .claim-details-grid {
+  .portal-page .profile-grid {
     grid-template-columns: 1fr;
   }
 

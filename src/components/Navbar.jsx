@@ -6,15 +6,11 @@ import { useItems } from "../context/ItemContext";
 export default function Navbar() {
   const navigate = useNavigate();
   const { user, isVerifiedStudent, isAdmin, logout } = useAuth();
-  const { incomingClaims, showToast } = useItems();
+  const { showToast } = useItems();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const handleToggle = () => setMenuOpen((prev) => !prev);
   const closeMenu = () => setMenuOpen(false);
-
-  const pendingReviewCount = incomingClaims.filter(
-    (c) => c.status === "Pending"
-  ).length;
 
   const handleLogout = async () => {
     await logout();
@@ -58,23 +54,6 @@ export default function Navbar() {
               Found Items
             </NavLink>
           </li>
-          {isVerifiedStudent && (
-            <>
-              <li>
-                <NavLink to="/my-claims" onClick={closeMenu}>
-                  My Claims
-                </NavLink>
-              </li>
-              <li>
-                <NavLink to="/review-claims" onClick={closeMenu}>
-                  Review Claims
-                  {pendingReviewCount > 0 && (
-                    <span className="nav-count-badge">{pendingReviewCount}</span>
-                  )}
-                </NavLink>
-              </li>
-            </>
-          )}
           {isAdmin && (
             <li>
               <NavLink to="/admin" onClick={closeMenu}>

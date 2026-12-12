@@ -15,7 +15,6 @@ import "../styles/items.css";
 export default function LostItems() {
   const {
     lostItems,
-    myClaims,
     loadingLost,
     deleteItem,
     markItemResolved,
@@ -118,23 +117,17 @@ export default function LostItems() {
           </div>
         ) : (
           <div className="items-grid">
-            {filteredItems.map((item) => {
-              const userClaim = myClaims.find((c) => c.itemId === item.id);
-              return (
-                <ItemCard
-                  key={item.id}
-                  item={item}
-                  type="lost"
-                  isOwner={isItemOwner(item)}
-                  hasPendingClaim={userClaim?.status === "Pending"}
-                  hasApprovedClaim={userClaim?.status === "Approved"}
-                  onViewDetails={(it) => openModal(it, "view")}
-                  onSecondaryAction={(it) => openModal(it, "claim")}
-                  onMarkResolved={handleMarkResolved}
-                  onDelete={(it) => openModal(it, "delete")}
-                />
-              );
-            })}
+            {filteredItems.map((item) => (
+              <ItemCard
+                key={item.id}
+                item={item}
+                type="lost"
+                isOwner={isItemOwner(item)}
+                onViewDetails={(it) => openModal(it, "view")}
+                onMarkResolved={handleMarkResolved}
+                onDelete={(it) => openModal(it, "delete")}
+              />
+            ))}
           </div>
         )}
       </section>

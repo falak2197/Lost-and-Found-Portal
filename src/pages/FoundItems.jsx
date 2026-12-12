@@ -15,7 +15,6 @@ import "../styles/items.css";
 export default function FoundItems() {
   const {
     foundItems,
-    myClaims,
     loadingFound,
     deleteItem,
     markItemResolved,
@@ -74,8 +73,8 @@ export default function FoundItems() {
         <div className="page-hero-content">
           <h1>Campus Found Items</h1>
           <p>
-            Browse belongings found on campus. Submit an ownership claim with
-            identifying details to verify that an item is yours.
+            Browse belongings found on campus. View item details to check
+            descriptions and match against lost item reports.
           </p>
         </div>
       </section>
@@ -98,8 +97,8 @@ export default function FoundItems() {
           <div>
             <h2>Active Found Item Reports</h2>
             <p>
-              Private details &amp; finder contacts are shared only after claim
-              approval.
+              Private verification details remain protected for authorized
+              owners and campus staff.
             </p>
           </div>
           <Link to="/report-found" className="report-btn">
@@ -119,23 +118,17 @@ export default function FoundItems() {
           </div>
         ) : (
           <div className="items-grid">
-            {filteredItems.map((item) => {
-              const userClaim = myClaims.find((c) => c.itemId === item.id);
-              return (
-                <ItemCard
-                  key={item.id}
-                  item={item}
-                  type="found"
-                  isOwner={isItemOwner(item)}
-                  hasPendingClaim={userClaim?.status === "Pending"}
-                  hasApprovedClaim={userClaim?.status === "Approved"}
-                  onViewDetails={(it) => openModal(it, "view")}
-                  onSecondaryAction={(it) => openModal(it, "claim")}
-                  onMarkResolved={handleMarkResolved}
-                  onDelete={(it) => openModal(it, "delete")}
-                />
-              );
-            })}
+            {filteredItems.map((item) => (
+              <ItemCard
+                key={item.id}
+                item={item}
+                type="found"
+                isOwner={isItemOwner(item)}
+                onViewDetails={(it) => openModal(it, "view")}
+                onMarkResolved={handleMarkResolved}
+                onDelete={(it) => openModal(it, "delete")}
+              />
+            ))}
           </div>
         )}
       </section>

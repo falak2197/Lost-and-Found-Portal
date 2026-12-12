@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import FormInput from "./FormInput";
 import SuccessMessage from "./SuccessMessage";
 import ErrorMessage from "./ErrorMessage";
+import SimilarItemsSection from "./SimilarItemsSection";
+import ItemDetailsModal from "./ItemDetailsModal";
 import { useAuth } from "../context/AuthContext";
 import { useItems } from "../context/ItemContext";
 import {
@@ -12,6 +14,7 @@ import {
 } from "../utils/storage";
 import { processImageFile } from "../utils/imageUtils";
 import { validateReportForm } from "../utils/validation";
+import { findSimilarItemsFromStorage } from "../utils/similarItems";
 
 function getTodayDate() {
   return new Date().toISOString().split("T")[0];
@@ -20,8 +23,8 @@ function getTodayDate() {
 export default function ReportItemForm({ type = "lost" }) {
   const isFound = type === "found";
   const navigate = useNavigate();
-  const { user, isVerifiedStudent } = useAuth();
-  const { addItemReport, showToast } = useItems();
+  const { user, isVerifiedStudent, isItemOwner } = useAuth();
+  const { addItemReport, deleteItem, showToast } = useItems();
 
   // Public safe listing fields
   const [itemName, setItemName] = useState("");
@@ -47,9 +50,21 @@ export default function ReportItemForm({ type = "lost" }) {
   const [errorMsg, setErrorMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  // Similar Item Finder state
+  const [searchOnFoundSubmit, setSearchOnFoundSubmit] = useState(false);
+  const [searchingSimilar, setSearchingSimilar] = useState(false);
+  const [similarResult, setSimilarResult] = useState({
+    hasSearched: false,
+    matches: [],
+    totalCandidatesAvailable: 0,
+  });
+  const [selectedMatchItem, setSelectedMatchItem] = useState(null);
+  const [modalMode, setModalMode] = useState("view");
+
   const fileInputRef = useRef(null);
   const successRef = useRef(null);
   const errorRef = useRef(null);
+  const similarSectionRef = useRef(null);
   const redirectTimerRef = useRef(null);
 
   const fieldRefs = {
@@ -126,6 +141,50 @@ export default function ReportItemForm({ type = "lost" }) {
     return detail || areaLabel;
   };
 
+  const runSimilarSearch = (sourceOverride = null) => {
+    const source = sourceOverride || {
+      type: isFound ? "found" : "lost",
+      itemName: itemName.trim(),
+      category,
+      location: buildApproxLocation(),
+      locationCode,
+      date,
+    };
+
+    if (!source.itemName && !source.category) {
+      const msg =
+        "Please enter an item name or select a category to search for similar items.";
+      showToast(msg, "error");
+      showError(msg);
+      return null;
+    }
+
+    setSearchingSimilar(true);
+    const targetType = isFound ? "lost" : "found";
+    const result = findSimilarItemsFromStorage(source, { targetType });
+    setSimilarResult({
+      hasSearched: true,
+      matches: result.matches,
+      totalCandidatesAvailable: result.totalCandidatesAvailable,
+    });
+    setSearchingSimilar(false);
+
+    setTimeout(() => {
+      similarSectionRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }, 50);
+
+    return result;
+  };
+
+  const handleFindSimilarClick = () => {
+    setErrorMsg("");
+    setSuccessMsg("");
+    runSimilarSearch();
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg("");
@@ -171,7 +230,7 @@ export default function ReportItemForm({ type = "lost" }) {
         finalImageData = await processImageFile(selectedFile, 600, 600, 0.78);
       }
 
-      await addItemReport(type, {
+      const createdItem = await addItemReport(type, {
         itemName,
         category,
         location: approxLocation,
@@ -190,16 +249,37 @@ export default function ReportItemForm({ type = "lost" }) {
         contactPhone,
       });
 
+      const shouldSearchMatches = !isFound || searchOnFoundSubmit;
+      let matchSummary = null;
+      if (shouldSearchMatches) {
+        matchSummary = runSimilarSearch(createdItem);
+      }
+
       showToast(
         isFound
           ? "✅ Found item report published securely!"
           : "✅ Lost item report published securely!"
       );
-      showSuccess(
-        isFound
-          ? "✅ Found item reported! Public listing hides sensitive details. Redirecting to Found Items..."
-          : "✅ Lost item reported! Public listing hides sensitive details. Redirecting to Lost Items..."
-      );
+
+      if (shouldSearchMatches && matchSummary) {
+        showSuccess(
+          isFound
+            ? `✅ Found item reported! ${
+                matchSummary.matches.length > 0
+                  ? `${matchSummary.matches.length} potential matching lost item(s) shown below.`
+                  : "No matching lost items found right now."
+              }`
+            : `✅ Lost item reported! ${
+                matchSummary.matches.length > 0
+                  ? `${matchSummary.matches.length} potential matching found item(s) shown below.`
+                  : "Searched active found items — no close matches found yet."
+              }`
+        );
+      } else {
+        showSuccess(
+          "✅ Found item reported! Public listing hides sensitive details. Redirecting to Found Items..."
+        );
+      }
 
       setItemName("");
       setCategory("");
@@ -217,10 +297,13 @@ export default function ReportItemForm({ type = "lost" }) {
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
+      setSubmitting(false);
 
-      redirectTimerRef.current = setTimeout(() => {
-        navigate(isFound ? "/found-items" : "/lost-items");
-      }, 1500);
+      if (!shouldSearchMatches) {
+        redirectTimerRef.current = setTimeout(() => {
+          navigate("/found-items");
+        }, 1500);
+      }
     } catch (err) {
       showError(
         "Failed to register item: " + (err.message || "Unknown error occurred.")
@@ -336,9 +419,8 @@ export default function ReportItemForm({ type = "lost" }) {
           <div className="form-heading contact-heading">
             <h2>2. Private Ownership Verification Details</h2>
             <p>
-              🔒 Protected in the database. Visible{" "}
-              <strong>only to you and authorized college admins</strong> to verify
-              claimants.
+              🔒 Protected from public listings. Visible{" "}
+              <strong>only to you and authorized college admins</strong>.
             </p>
           </div>
 
@@ -412,8 +494,8 @@ export default function ReportItemForm({ type = "lost" }) {
           <div className="form-heading contact-heading">
             <h2>3. Private Contact Information</h2>
             <p>
-              🔒 Never shown publicly. Revealed{" "}
-              <strong>only to an approved claimant</strong> after verification.
+              🔒 Never shown publicly. Visible{" "}
+              <strong>only to you and authorized college admins</strong>.
             </p>
           </div>
 
@@ -451,6 +533,44 @@ export default function ReportItemForm({ type = "lost" }) {
             placeholder="Enter your phone number"
           />
 
+          {isFound && (
+            <div className="similar-opt-in-row">
+              <input
+                type="checkbox"
+                id="search-lost-matches"
+                checked={searchOnFoundSubmit}
+                onChange={(e) => setSearchOnFoundSubmit(e.target.checked)}
+              />
+              <label htmlFor="search-lost-matches">
+                Also search existing lost item reports for potential matches after
+                submitting
+              </label>
+            </div>
+          )}
+
+          <div className="similar-finder-bar">
+            <div className="similar-finder-bar-text">
+              <strong>
+                {isFound
+                  ? "Check Existing Lost Reports"
+                  : "Check If Someone Already Found Your Item"}
+              </strong>
+              <p>
+                {isFound
+                  ? "Optionally compare these details with active lost reports before submitting."
+                  : "Compare your entered item details against existing found items in LocalStorage before submitting."}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="find-similar-btn"
+              onClick={handleFindSimilarClick}
+              disabled={searchingSimilar}
+            >
+              {searchingSimilar ? "Searching..." : "Find Similar Items"}
+            </button>
+          </div>
+
           <div className="form-actions">
             <Link
               to={isFound ? "/found-items" : "/lost-items"}
@@ -468,6 +588,33 @@ export default function ReportItemForm({ type = "lost" }) {
           </div>
         </form>
       </div>
+
+      <div ref={similarSectionRef}>
+        <SimilarItemsSection
+          matches={similarResult.matches}
+          totalCandidatesAvailable={similarResult.totalCandidatesAvailable}
+          targetType={isFound ? "lost" : "found"}
+          loading={searchingSimilar}
+          hasSearched={similarResult.hasSearched}
+          onViewDetails={(matchedItem) => {
+            setSelectedMatchItem(matchedItem);
+            setModalMode("view");
+          }}
+        />
+      </div>
+
+      <ItemDetailsModal
+        item={selectedMatchItem}
+        type={selectedMatchItem?.type || (isFound ? "lost" : "found")}
+        mode={modalMode}
+        isOwner={selectedMatchItem ? isItemOwner(selectedMatchItem) : false}
+        onModeChange={setModalMode}
+        onClose={() => {
+          setSelectedMatchItem(null);
+          setModalMode("view");
+        }}
+        onDeleteConfirm={(it) => deleteItem(it.id)}
+      />
     </section>
   );
 }

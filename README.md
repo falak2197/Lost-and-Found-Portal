@@ -1,6 +1,6 @@
 # Lost-and-Found-Portal
 
-A React web application where campus students and staff can report lost or found items by posting details and compressed verification images, submit ownership claims, and manage resolutions. It runs **100% client-side using React and browser `localStorage`** with zero backend or cloud database dependencies.
+A React web application where campus students and staff can report lost or found items by posting details and compressed verification images, search and filter active listings, find potential matches using the built-in Similar Item Finder, and manage item resolutions. It runs **100% client-side using React and browser `localStorage`** with zero backend or cloud database dependencies.
 
 ## Architecture (React + LocalStorage)
 
@@ -8,7 +8,7 @@ All portal state and persistence are managed centrally through `src/utils/storag
 
 - **Authentication & Profiles (`lf_portal_users`, `lf_portal_current_user_id`)**: Local signup, login, logout, duplicate email prevention, profile updates, and role-based access (`student` vs. `admin`).
 - **Lost & Found Items (`lf_portal_items`, `lf_portal_private_item_details`)**: Public listings are separated from private verification details (serial numbers, identifying marks, compressed Base64 photos, and contact info).
-- **Claims & Handover (`lf_portal_claims`, `lf_portal_claim_contacts`)**: Claim requests, proof photos (Base64), owner/admin review notes, approval/rejection status, and contact unlock upon approval.
+- **Similar Item Finder (`src/utils/similarItems.js`)**: Compares item name similarity, category, location, and date proximity deterministically to rank matching items (`0–100%`).
 - **Moderation & Helpdesk (`lf_portal_moderation_reports`, `lf_portal_contact_messages`)**: Suspicious item reports, admin review status, user suspension toggles, and contact form messages.
 - **Quota Handling**: Image uploads are resized and compressed via HTML5 Canvas (`src/utils/imageUtils.js`) before Base64 serialization, and `writeStorage` catches `QuotaExceededError` gracefully.
 

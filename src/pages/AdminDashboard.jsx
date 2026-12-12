@@ -17,25 +17,21 @@ export default function AdminDashboard() {
   const { user } = useAuth();
   const {
     fetchAdminData,
-    reviewClaim,
     markItemResolved,
     deleteItem,
     toggleUserSuspension,
     updateModerationReport,
-    getPrivateItemDetails,
     showToast,
   } = useItems();
 
-  const [activeTab, setActiveTab] = useState("claims");
+  const [activeTab, setActiveTab] = useState("items");
   const [loading, setLoading] = useState(true);
   const [adminData, setAdminData] = useState({
     students: [],
     items: [],
-    claims: [],
     moderationReports: [],
     contactMessages: [],
   });
-  const [privateDetailsCache, setPrivateDetailsCache] = useState({});
   const [selectedItem, setSelectedItem] = useState(null);
   const [modalMode, setModalMode] = useState("view");
 
@@ -54,29 +50,6 @@ export default function AdminDashboard() {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
-
-  const handleLoadPrivateForClaim = async (itemId) => {
-    if (privateDetailsCache[itemId]) return;
-    try {
-      const priv = await getPrivateItemDetails(itemId);
-      setPrivateDetailsCache((prev) => ({
-        ...prev,
-        [itemId]: priv || { empty: true },
-      }));
-    } catch (err) {
-      showToast(err.message || "Cannot load private item details.", "error");
-    }
-  };
-
-  const handleClaimDecision = async (claim, decision) => {
-    try {
-      await reviewClaim(claim, decision, "Reviewed by College Staff Admin");
-      showToast(`Claim ${decision.toLowerCase()} by admin.`);
-      await loadAll();
-    } catch (err) {
-      showToast(err.message || "Failed to update claim.", "error");
-    }
-  };
 
   const handleResolveItem = async (itemId) => {
     try {
@@ -129,9 +102,6 @@ export default function AdminDashboard() {
   const resolvedItemsCount = adminData.items.filter(
     (i) => i.status === "Resolved"
   ).length;
-  const pendingClaimsCount = adminData.claims.filter(
-    (c) => c.status === "Pending"
-  ).length;
   const openFlagsCount = adminData.moderationReports.filter(
     (r) => r.status === "Open"
   ).length;
@@ -145,8 +115,8 @@ export default function AdminDashboard() {
           <span className="hero-badge-pill">🛡️ College Staff Admin Panel</span>
           <h1>Campus Admin Dashboard</h1>
           <p>
-            Manage verified student accounts, review ownership claims, inspect
-            suspicious reports, and oversee resolved items.
+            Manage verified student accounts, inspect suspicious reports, and
+            oversee active and resolved items.
           </p>
         </div>
       </section>
@@ -166,23 +136,12 @@ export default function AdminDashboard() {
             <span>Resolved Items</span>
           </div>
           <div className="admin-stat-card">
-            <strong>{pendingClaimsCount}</strong>
-            <span>Pending Claims</span>
-          </div>
-          <div className="admin-stat-card">
             <strong>{openFlagsCount}</strong>
             <span>Open Flags</span>
           </div>
         </div>
 
         <div className="portal-filter-tabs">
-          <button
-            type="button"
-            className={`tab-pill ${activeTab === "claims" ? "active" : ""}`}
-            onClick={() => setActiveTab("claims")}
-          >
-            Ownership Claims ({adminData.claims.length})
-          </button>
           <button
             type="button"
             className={`tab-pill ${activeTab === "items" ? "active" : ""}`}
@@ -217,178 +176,78 @@ export default function AdminDashboard() {
           <LoadingSpinner message="Loading campus admin records..." />
         ) : (
           <>
-            {/* TAB 1: OWNERSHIP CLAIMS */}
-            {activeTab === "claims" && (
-              <div className="claims-list">
-                {adminData.claims.length === 0 ? (
-                  <div className="portal-card empty-state-box">
-                    <p>No ownership claims recorded yet.</p>
+            {/* TAB 1: MANAGE REPORTS & RESOLVED ITEMS */}
+            {activeTab === "items" && (
+              <div className="portal-card">
+                {adminData.items.length === 0 ? (
+                  <div className="empty-state-box">
+                    <p>No lost or found reports recorded yet.</p>
                   </div>
                 ) : (
-                  adminData.claims.map((claim) => {
-                    const priv = privateDetailsCache[claim.itemId];
-                    const isSelf = claim.claimantId === user?.uid;
-
-                    return (
-                      <div key={claim.id} className="portal-card claim-card">
-                        <div className="claim-card-top">
-                          <div>
+                  <div className="history-list">
+                    {adminData.items.map((item) => (
+                      <div key={item.id} className="history-item-row">
+                        <div className="history-item-info">
+                          <div className="history-title-line">
+                            <strong>{item.itemName}</strong>
                             <span className="type-chip">
-                              {claim.itemType === "found"
-                                ? "Found Item"
-                                : "Lost Item"}
+                              {item.type === "found" ? "Found" : "Lost"}
                             </span>
-                            <h3>{claim.itemName}</h3>
-                            <p className="history-meta">
-                              Claimant: <strong>{claim.claimantName}</strong> (
-                              {claim.claimantStudentId || "No ID"}) •{" "}
-                              {formatDateTime(claim.createdAt)}
-                            </p>
-                          </div>
-                          <span
-                            className={`claim-status-pill ${claim.status.toLowerCase()}`}
-                          >
-                            {claim.status}
-                          </span>
-                        </div>
-
-                        <div className="claim-details-grid">
-                          <div>
-                            <strong>Claimant Identifying Details</strong>
-                            <p>{claim.identifyingDetails}</p>
-                          </div>
-                          <div>
-                            <strong>Unique Marks</strong>
-                            <p>{claim.uniqueMarks}</p>
-                          </div>
-                          <div>
-                            <strong>Incident Date &amp; Location</strong>
-                            <p>
-                              {formatDate(claim.incidentDate)} —{" "}
-                              {claim.incidentLocation}
-                            </p>
-                          </div>
-                          <div>
-                            <strong>Private Reference Comparison</strong>
-                            {priv ? (
-                              priv.empty ? (
-                                <p>No private details stored.</p>
-                              ) : (
-                                <p>
-                                  Brand: {priv.exactBrandModel || "N/A"} |
-                                  Serial: {priv.serialNumber || "N/A"} | Marks:{" "}
-                                  {priv.identifyingMarks || "N/A"}
-                                </p>
-                              )
-                            ) : (
-                              <button
-                                type="button"
-                                className="small-btn primary"
-                                onClick={() =>
-                                  handleLoadPrivateForClaim(claim.itemId)
-                                }
-                              >
-                                🔐 Load Private Item Details
-                              </button>
+                            <span
+                              className={`inline-status-pill ${getStatusBadgeClass(
+                                item.status
+                              )}`}
+                            >
+                              {item.status}
+                            </span>
+                            {item.flagged && (
+                              <span className="flag-chip">🚩 Flagged</span>
                             )}
                           </div>
+                          <p className="history-meta">
+                            {getCategoryLabel(item.category)} • {item.location} •{" "}
+                            {formatDate(item.date)}
+                          </p>
                         </div>
-
-                        {claim.status === "Pending" && !isSelf && (
-                          <div className="review-btns" style={{ marginTop: "12px" }}>
+                        <div className="history-item-actions">
+                          <button
+                            type="button"
+                            className="small-btn primary"
+                            onClick={() => {
+                              setSelectedItem(item);
+                              setModalMode("view");
+                            }}
+                          >
+                            Inspect Private
+                          </button>
+                          {item.status !== "Resolved" && (
                             <button
                               type="button"
                               className="small-btn success"
-                              onClick={() =>
-                                handleClaimDecision(claim, "Approved")
-                              }
+                              onClick={() => handleResolveItem(item.id)}
                             >
-                              ✅ Approve Claim
+                              Mark Resolved
                             </button>
-                            <button
-                              type="button"
-                              className="small-btn danger"
-                              onClick={() =>
-                                handleClaimDecision(claim, "Rejected")
-                              }
-                            >
-                              ❌ Reject Claim
-                            </button>
-                          </div>
-                        )}
+                          )}
+                          <button
+                            type="button"
+                            className="small-btn danger"
+                            onClick={() => {
+                              setSelectedItem(item);
+                              setModalMode("delete");
+                            }}
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </div>
-                    );
-                  })
+                    ))}
+                  </div>
                 )}
               </div>
             )}
 
-            {/* TAB 2: MANAGE REPORTS & RESOLVED ITEMS */}
-            {activeTab === "items" && (
-              <div className="portal-card">
-                <div className="history-list">
-                  {adminData.items.map((item) => (
-                    <div key={item.id} className="history-item-row">
-                      <div className="history-item-info">
-                        <div className="history-title-line">
-                          <strong>{item.itemName}</strong>
-                          <span className="type-chip">
-                            {item.type === "found" ? "Found" : "Lost"}
-                          </span>
-                          <span
-                            className={`inline-status-pill ${getStatusBadgeClass(
-                              item.status
-                            )}`}
-                          >
-                            {item.status}
-                          </span>
-                          {item.flagged && (
-                            <span className="flag-chip">🚩 Flagged</span>
-                          )}
-                        </div>
-                        <p className="history-meta">
-                          {getCategoryLabel(item.category)} • {item.location} •{" "}
-                          {formatDate(item.date)}
-                        </p>
-                      </div>
-                      <div className="history-item-actions">
-                        <button
-                          type="button"
-                          className="small-btn primary"
-                          onClick={() => {
-                            setSelectedItem(item);
-                            setModalMode("view");
-                          }}
-                        >
-                          Inspect Private
-                        </button>
-                        {item.status !== "Resolved" && (
-                          <button
-                            type="button"
-                            className="small-btn success"
-                            onClick={() => handleResolveItem(item.id)}
-                          >
-                            Mark Resolved
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="small-btn danger"
-                          onClick={() => {
-                            setSelectedItem(item);
-                            setModalMode("delete");
-                          }}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* TAB 3: SUSPICIOUS REPORTS / REPORTED USERS */}
+            {/* TAB 2: SUSPICIOUS REPORTS / REPORTED USERS */}
             {activeTab === "flags" && (
               <div className="portal-card">
                 {adminData.moderationReports.length === 0 ? (
@@ -454,7 +313,7 @@ export default function AdminDashboard() {
               </div>
             )}
 
-            {/* TAB 4: STUDENT ACCOUNTS */}
+            {/* TAB 3: STUDENT ACCOUNTS */}
             {activeTab === "students" && (
               <div className="portal-card table-scroll">
                 <table className="admin-table">
@@ -483,7 +342,7 @@ export default function AdminDashboard() {
                         </td>
                         <td>
                           <span
-                            className={`claim-status-pill ${
+                            className={`account-status-pill ${
                               st.suspended ? "rejected" : "approved"
                             }`}
                           >
@@ -510,7 +369,7 @@ export default function AdminDashboard() {
               </div>
             )}
 
-            {/* TAB 5: HELPDESK MESSAGES */}
+            {/* TAB 4: HELPDESK MESSAGES */}
             {activeTab === "messages" && (
               <div className="portal-card">
                 {adminData.contactMessages.length === 0 ? (

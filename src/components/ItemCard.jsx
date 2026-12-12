@@ -10,10 +10,7 @@ export default function ItemCard({
   item,
   type = "lost",
   isOwner = false,
-  hasPendingClaim = false,
-  hasApprovedClaim = false,
   onViewDetails,
-  onSecondaryAction,
   onMarkResolved,
   onDelete,
 }) {
@@ -34,12 +31,6 @@ export default function ItemCard({
           {statusLabel}
         </span>
         {isOwner && <span className="new-badge">Your Report</span>}
-        {!isOwner && hasApprovedClaim && (
-          <span className="new-badge approved-chip">Claim Approved</span>
-        )}
-        {!isOwner && !hasApprovedClaim && hasPendingClaim && (
-          <span className="new-badge pending-chip">Claim Pending</span>
-        )}
       </div>
 
       <div className="item-content">
@@ -66,21 +57,6 @@ export default function ItemCard({
           >
             View Details
           </button>
-
-          {!isOwner && !isResolved && (
-            <button
-              type="button"
-              className={type === "found" ? "contact-btn" : "match-btn"}
-              disabled={hasPendingClaim || hasApprovedClaim}
-              onClick={() => onSecondaryAction(item)}
-            >
-              {hasApprovedClaim
-                ? "✅ Claim Approved"
-                : hasPendingClaim
-                ? "⏳ Claim Sent"
-                : "🛡️ Claim Item"}
-            </button>
-          )}
 
           {isOwner && !isResolved && onMarkResolved && (
             <button

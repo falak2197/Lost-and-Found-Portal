@@ -8,7 +8,7 @@ export default function Footer() {
           <h3>LostFound</h3>
           <p>
             A secure, college-exclusive portal for verified students to report,
-            claim, and recover campus belongings.
+            match, and recover campus belongings.
           </p>
         </div>
         <div>
@@ -22,9 +22,6 @@ export default function Footer() {
             </li>
             <li>
               <Link to="/found-items">Found Items</Link>
-            </li>
-            <li>
-              <Link to="/my-claims">My Claims</Link>
             </li>
             <li>
               <Link to="/profile">My Profile</Link>

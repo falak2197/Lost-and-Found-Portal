@@ -24,8 +24,8 @@ export default function About() {
             <h2>Why Campus-Exclusive &amp; Privacy-First?</h2>
             <p>
               Traditional lost &amp; found boards publicly reveal exact brands,
-              serial numbers, photos, and phone numbers — making false claims
-              and spam easy.
+              serial numbers, photos, and phone numbers — making misuse and spam
+              easy.
             </p>
             <p>
               LostFound restricts access strictly to verified college students
@@ -33,17 +33,18 @@ export default function About() {
               into public safe details and private verification details.
             </p>
             <p>
-              Only after an item owner or authorized campus admin verifies and
-              approves an ownership claim are contact details shared for
-              direct pickup.
+              Our Similar Item Finder compares lost and found reports locally
+              by name, category, location, and date so students can spot matches
+              quickly.
             </p>
           </div>
           <div className="about-card">
             <div className="about-icon">🛡️</div>
-            <h3>Verified Ownership Claims</h3>
+            <h3>Protected Verification Details</h3>
             <p>
-              Private serial numbers, scratches, and photos are protected at the
-              database level and never shown to unverified users or claimants.
+              Private serial numbers, scratches, and photos are stored
+              separately from public listings and visible only to the reporter
+              and campus admins.
             </p>
           </div>
         </div>
@@ -73,18 +74,18 @@ export default function About() {
           </div>
           <div className="how-card">
             <div className="step-number">3</div>
-            <h3>Verify Ownership</h3>
+            <h3>Find Similar Matches</h3>
             <p>
-              Claimants submit specific proof; owners or admins compare it
-              against private details before approving.
+              Compare item names, categories, locations, and dates using the
+              built-in Similar Item Finder.
             </p>
           </div>
           <div className="how-card">
             <div className="step-number">4</div>
             <h3>Recover &amp; Resolve</h3>
             <p>
-              Approved parties receive direct phone/email contact details and
-              mark the item Resolved once returned.
+              Review matched details and mark items as Resolved once returned to
+              archive them in your profile history.
             </p>
           </div>
         </div>
@@ -104,7 +105,7 @@ export default function About() {
             <h3>🔐 Privacy Isolation</h3>
             <p>
               Public listings are strictly separated from private verification
-              details and prevent self-approval of claims.
+              details and contact records.
             </p>
           </div>
           <div className="why-card">
