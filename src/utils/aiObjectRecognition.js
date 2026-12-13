@@ -6,25 +6,33 @@
 
 let modelPromise = null;
 
+const MIN_RECOGNITION_CONFIDENCE = 0.1;
+const MIN_CATEGORY_CONFIDENCE = 0.35;
+
 const CATEGORY_RULES = [
   {
     category: "electronics",
     keywords: [
       "notebook computer",
+      "laptop computer",
       "laptop",
       "desktop computer",
       "computer",
       "monitor",
       "screen",
       "cellular telephone",
+      "cellular phone",
+      "cellphone",
       "mobile phone",
       "smartphone",
       "iphone",
       "ipod",
       "tablet",
       "headphone",
+      "headset",
       "earphone",
       "earbud",
+      "earpiece",
       "airpod",
       "microphone",
       "loudspeaker",
@@ -78,11 +86,13 @@ const CATEGORY_RULES = [
     category: "bags",
     keywords: [
       "backpack",
+      "back pack",
       "knapsack",
       "rucksack",
       "packsack",
       "haversack",
       "mailbag",
+      "postbag",
       "school bag",
       "messenger bag",
       "duffel",
@@ -115,7 +125,6 @@ const CATEGORY_RULES = [
     category: "keys",
     keywords: [
       "key",
-      "keys",
       "keychain",
       "keyring",
       "padlock",
@@ -159,11 +168,33 @@ const CATEGORY_RULES = [
     ],
   },
   {
+    category: "books",
+    keywords: [
+      "book jacket",
+      "comic book",
+      "book",
+      "notebook",
+      "binder",
+      "ring-binder",
+      "ballpoint",
+      "fountain pen",
+      "quill",
+      "pencil",
+      "pen",
+      "eraser",
+      "ruler",
+      "pencil box",
+      "pencil sharpener",
+      "dictionary",
+    ],
+  },
+  {
     category: "clothing",
     keywords: [
       "sunglasses",
       "sunglass",
       "eyeglass",
+      "eyeglasses",
       "glasses",
       "spectacles",
       "running shoe",
@@ -193,28 +224,24 @@ const CATEGORY_RULES = [
       "belt",
     ],
   },
-  {
-    category: "books",
-    keywords: [
-      "book jacket",
-      "comic book",
-      "book",
-      "notebook",
-      "binder",
-      "ring-binder",
-      "ballpoint",
-      "fountain pen",
-      "quill",
-      "pencil",
-      "pen",
-      "eraser",
-      "ruler",
-      "pencil box",
-      "pencil sharpener",
-      "dictionary",
-    ],
-  },
 ];
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function matchesKeyword(lowerText, keyword) {
+  const pattern = new RegExp(`\\b${escapeRegex(keyword)}s?\\b`, "i");
+  return pattern.test(lowerText);
+}
+
+function throwIfAborted(signal) {
+  if (signal?.aborted) {
+    const abortErr = new Error("AI recognition was cancelled.");
+    abortErr.name = "AbortError";
+    throw abortErr;
+  }
+}
 
 function toTitleCase(text) {
   return text
@@ -258,7 +285,7 @@ export function mapLabelToCategory(className) {
   if (!lower) return "other";
 
   for (const rule of CATEGORY_RULES) {
-    if (rule.keywords.some((kw) => lower.includes(kw))) {
+    if (rule.keywords.some((kw) => matchesKeyword(lower, kw))) {
       return rule.category;
     }
   }
@@ -285,13 +312,21 @@ export async function loadRecognitionModel() {
 
 function loadImageElement(imageSource) {
   return new Promise((resolve, reject) => {
-    if (!imageSource || typeof imageSource !== "string") {
+    if (
+      !imageSource ||
+      typeof imageSource !== "string" ||
+      (!imageSource.startsWith("data:image/") &&
+        !imageSource.startsWith("blob:") &&
+        !imageSource.startsWith("http"))
+    ) {
       reject(new Error("Please upload a valid image before running AI identification."));
       return;
     }
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
+      img.onload = null;
+      img.onerror = null;
       if (!img.naturalWidth || !img.naturalHeight) {
         reject(new Error("The selected image could not be decoded."));
         return;
@@ -299,6 +334,8 @@ function loadImageElement(imageSource) {
       resolve(img);
     };
     img.onerror = () => {
+      img.onload = null;
+      img.onerror = null;
       reject(new Error("Failed to load the uploaded image for AI analysis."));
     };
     img.src = imageSource;
@@ -307,14 +344,18 @@ function loadImageElement(imageSource) {
 
 /**
  * Runs MobileNet object classification on an uploaded image DataURL/source.
- * Returns { predictedName, suggestedCategory, confidence, rawLabel, predictions }.
+ * Returns { recognized, isUncertain, predictedName, suggestedCategory, confidence, rawLabel, predictions, message }.
  */
-export async function identifyItemFromImageData(imageSource) {
+export async function identifyItemFromImageData(imageSource, options = {}) {
+  const { signal } = options;
+
   if (!imageSource) {
     throw new Error("Please upload an image first before using AI identification.");
   }
 
+  throwIfAborted(signal);
   const imgEl = await loadImageElement(imageSource);
+  throwIfAborted(signal);
 
   let model;
   try {
@@ -324,6 +365,7 @@ export async function identifyItemFromImageData(imageSource) {
       "Could not load the browser AI recognition model. Check your internet connection to fetch MobileNet weights and try again."
     );
   }
+  throwIfAborted(signal);
 
   let predictions;
   try {
@@ -333,20 +375,53 @@ export async function identifyItemFromImageData(imageSource) {
       "AI object recognition failed while analyzing this image. Please try another photo or enter details manually."
     );
   }
+  throwIfAborted(signal);
 
   if (!Array.isArray(predictions) || predictions.length === 0) {
-    throw new Error(
-      "No object could be recognized in this image. Please enter the item name and category manually."
-    );
+    return {
+      recognized: false,
+      isUncertain: true,
+      predictedName: "",
+      suggestedCategory: "",
+      confidence: 0,
+      rawLabel: "",
+      predictions: [],
+      message:
+        "No object could be recognized in this image. Please enter the item name and category manually.",
+    };
   }
 
   const top = predictions[0];
+  const topProb = top.probability || 0;
+  const confidence = Math.round(topProb * 100);
+  const formattedPredictions = predictions.map((p) => ({
+    name: formatPredictedName(p.className),
+    category: mapLabelToCategory(p.className),
+    confidence: Math.round((p.probability || 0) * 100),
+    rawLabel: p.className,
+  }));
+
+  if (topProb < MIN_RECOGNITION_CONFIDENCE) {
+    return {
+      recognized: false,
+      isUncertain: true,
+      predictedName: "",
+      suggestedCategory: "",
+      confidence,
+      rawLabel: top.className,
+      predictions: formattedPredictions,
+      message:
+        "The AI could not confidently recognize this object. Please enter the item name and select a category manually.",
+    };
+  }
+
   const predictedName = formatPredictedName(top.className);
   let suggestedCategory = mapLabelToCategory(top.className);
 
   // If the top prediction didn't match a specific portal category, check top-3 alternatives
   if (suggestedCategory === "other") {
     for (let i = 1; i < predictions.length; i += 1) {
+      if ((predictions[i].probability || 0) < MIN_RECOGNITION_CONFIDENCE) continue;
       const altCategory = mapLabelToCategory(predictions[i].className);
       if (altCategory !== "other") {
         suggestedCategory = altCategory;
@@ -355,16 +430,22 @@ export async function identifyItemFromImageData(imageSource) {
     }
   }
 
+  // Do not force an uncertain category when confidence is too low
+  const isUncertain = topProb < MIN_CATEGORY_CONFIDENCE;
+  if (isUncertain) {
+    suggestedCategory = "";
+  }
+
   return {
+    recognized: true,
+    isUncertain,
     predictedName,
     suggestedCategory,
-    confidence: Math.round((top.probability || 0) * 100),
+    confidence,
     rawLabel: top.className,
-    predictions: predictions.map((p) => ({
-      name: formatPredictedName(p.className),
-      category: mapLabelToCategory(p.className),
-      confidence: Math.round((p.probability || 0) * 100),
-      rawLabel: p.className,
-    })),
+    predictions: formattedPredictions,
+    message: isUncertain
+      ? `Low confidence (${confidence}%) — please review and select the category manually.`
+      : "",
   };
 }
