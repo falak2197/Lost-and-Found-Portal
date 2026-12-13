@@ -10,11 +10,13 @@ import { useItems } from "../context/ItemContext";
 import {
   CATEGORY_OPTIONS,
   CAMPUS_LOCATION_OPTIONS,
+  getCategoryLabel,
   getLocationLabel,
 } from "../utils/storage";
 import { processImageFile } from "../utils/imageUtils";
 import { validateReportForm } from "../utils/validation";
 import { findSimilarItemsFromStorage } from "../utils/similarItems";
+import { identifyItemFromImageData } from "../utils/aiObjectRecognition";
 
 function getTodayDate() {
   return new Date().toISOString().split("T")[0];
@@ -50,6 +52,11 @@ export default function ReportItemForm({ type = "lost" }) {
   const [errorMsg, setErrorMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  // AI Object Recognition state
+  const [aiStatus, setAiStatus] = useState("idle"); // "idle" | "empty" | "loading" | "success" | "error"
+  const [aiResult, setAiResult] = useState(null);
+  const [aiError, setAiError] = useState("");
+
   // Similar Item Finder state
   const [searchOnFoundSubmit, setSearchOnFoundSubmit] = useState(false);
   const [searchingSimilar, setSearchingSimilar] = useState(false);
@@ -66,6 +73,8 @@ export default function ReportItemForm({ type = "lost" }) {
   const errorRef = useRef(null);
   const similarSectionRef = useRef(null);
   const redirectTimerRef = useRef(null);
+  const recognitionRequestIdRef = useRef(0);
+  const recognitionAbortRef = useRef(null);
 
   const fieldRefs = {
     itemName: useRef(null),
@@ -90,8 +99,20 @@ export default function ReportItemForm({ type = "lost" }) {
   useEffect(() => {
     return () => {
       if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+      if (recognitionAbortRef.current) recognitionAbortRef.current.abort();
     };
   }, []);
+
+  const resetAiState = () => {
+    recognitionRequestIdRef.current += 1;
+    if (recognitionAbortRef.current) {
+      recognitionAbortRef.current.abort();
+      recognitionAbortRef.current = null;
+    }
+    setAiStatus("idle");
+    setAiResult(null);
+    setAiError("");
+  };
 
   const showError = (message) => {
     setErrorMsg(message);
@@ -112,6 +133,7 @@ export default function ReportItemForm({ type = "lost" }) {
   const handleImageChange = async (e) => {
     setErrorMsg("");
     setSuccessMsg("");
+    resetAiState();
     const file = e.target.files && e.target.files[0];
 
     if (!file) {
@@ -126,11 +148,69 @@ export default function ReportItemForm({ type = "lost" }) {
       setImageData(compressedBase64);
     } catch (err) {
       showError(err.message);
+      setAiStatus("error");
+      setAiError(err.message);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
       setImageFile(null);
       setImageData("");
+    }
+  };
+
+  const handleRemoveImage = () => {
+    resetAiState();
+    setImageFile(null);
+    setImageData("");
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleIdentifyWithAI = async () => {
+    if (aiStatus === "loading") return;
+
+    if (!imageData) {
+      setAiResult(null);
+      setAiError("");
+      setAiStatus("empty");
+      return;
+    }
+
+    const requestId = ++recognitionRequestIdRef.current;
+    if (recognitionAbortRef.current) {
+      recognitionAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    recognitionAbortRef.current = controller;
+
+    setAiStatus("loading");
+    setAiResult(null);
+    setAiError("");
+
+    try {
+      const result = await identifyItemFromImageData(imageData, {
+        signal: controller.signal,
+      });
+      if (recognitionRequestIdRef.current !== requestId) {
+        return;
+      }
+      setAiResult(result);
+      setAiStatus("success");
+    } catch (err) {
+      if (err?.name === "AbortError" || recognitionRequestIdRef.current !== requestId) {
+        return;
+      }
+      setAiResult(null);
+      setAiError(
+        err?.message ||
+          "Could not analyze the uploaded image. You can still enter the item name and category manually."
+      );
+      setAiStatus("error");
+    } finally {
+      if (recognitionAbortRef.current === controller) {
+        recognitionAbortRef.current = null;
+      }
     }
   };
 
@@ -294,6 +374,7 @@ export default function ReportItemForm({ type = "lost" }) {
       setPrivateDescription("");
       setImageFile(null);
       setImageData("");
+      resetAiState();
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
@@ -482,11 +563,140 @@ export default function ReportItemForm({ type = "lost" }) {
                 only (JPG, PNG, WEBP).
               </p>
               {imageData && (
-                <img
-                  className="image-preview"
-                  src={imageData}
-                  alt="Private verification preview"
-                />
+                <div className="image-preview-wrapper">
+                  <img
+                    className="image-preview"
+                    src={imageData}
+                    alt="Private verification preview"
+                  />
+                  <button
+                    type="button"
+                    className="remove-image-btn"
+                    onClick={handleRemoveImage}
+                  >
+                    Remove Photo
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="ai-recognition-box" aria-live="polite">
+              <div className="ai-recognition-header">
+                <div className="ai-recognition-title">
+                  <strong>AI Object Recognition</strong>
+                  <span>
+                    Detect probable item name &amp; category from your uploaded photo
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="ai-identify-btn"
+                  onClick={handleIdentifyWithAI}
+                  disabled={aiStatus === "loading"}
+                >
+                  {aiStatus === "loading" ? "Analyzing image..." : "Identify Item with AI"}
+                </button>
+              </div>
+
+              {aiStatus === "idle" && !imageData && (
+                <p className="ai-status-note ai-status-empty">
+                  Upload an image above first to identify the item with AI.
+                </p>
+              )}
+
+              {aiStatus === "idle" && imageData && (
+                <p className="ai-status-note">
+                  Photo ready. Click <strong>Identify Item with AI</strong> to analyze it.
+                </p>
+              )}
+
+              {aiStatus === "empty" && (
+                <p className="ai-status-note ai-status-warning" role="status">
+                  Please upload an image first before running AI identification.
+                </p>
+              )}
+
+              {aiStatus === "loading" && (
+                <div className="ai-status-note ai-status-loading" role="status">
+                  <span className="ai-inline-spinner" aria-hidden="true" />
+                  <span>Analyzing image...</span>
+                </div>
+              )}
+
+              {aiStatus === "error" && (
+                <div className="ai-status-note ai-status-error" role="alert">
+                  <p>{aiError}</p>
+                  <p className="ai-manual-hint">
+                    Manual reporting remains available — fill in the item name and category above to submit.
+                  </p>
+                </div>
+              )}
+
+              {aiStatus === "success" && aiResult && (
+                <div className="ai-result-card">
+                  {!aiResult.recognized ? (
+                    <div className="ai-uncertain-note">
+                      <p>{aiResult.message}</p>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="ai-prediction-grid">
+                        <div className="ai-prediction-field">
+                          <span className="ai-prediction-label">Predicted Item</span>
+                          <strong className="ai-prediction-value">
+                            {aiResult.predictedName}
+                            <span className="ai-confidence-pill">
+                              {aiResult.confidence}% match
+                            </span>
+                          </strong>
+                        </div>
+
+                        <div className="ai-prediction-field">
+                          <span className="ai-prediction-label">Suggested Category</span>
+                          <strong className="ai-prediction-value">
+                            {aiResult.suggestedCategory
+                              ? getCategoryLabel(aiResult.suggestedCategory)
+                              : "Uncertain — please choose manually"}
+                          </strong>
+                        </div>
+                      </div>
+
+                      {aiResult.isUncertain && (
+                        <p className="ai-uncertain-note">
+                          {aiResult.message}
+                        </p>
+                      )}
+
+                      <div className="ai-suggestion-actions">
+                        <button
+                          type="button"
+                          className="ai-apply-btn"
+                          onClick={() => setItemName(aiResult.predictedName)}
+                        >
+                          {itemName === aiResult.predictedName
+                            ? "✓ Item Name Applied"
+                            : "Use Predicted Name"}
+                        </button>
+
+                        {aiResult.suggestedCategory && (
+                          <button
+                            type="button"
+                            className="ai-apply-btn primary"
+                            onClick={() => setCategory(aiResult.suggestedCategory)}
+                          >
+                            {category === aiResult.suggestedCategory
+                              ? `✓ Category Applied (${getCategoryLabel(aiResult.suggestedCategory)})`
+                              : `Accept Category (${getCategoryLabel(aiResult.suggestedCategory)})`}
+                          </button>
+                        )}
+                      </div>
+
+                      <p className="ai-manual-hint">
+                        You can accept these suggestions or manually edit the Item Name and Category fields above.
+                      </p>
+                    </>
+                  )}
+                </div>
               )}
             </div>
           </div>
