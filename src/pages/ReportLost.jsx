@@ -7,6 +7,7 @@ export default function ReportLost() {
   return (
     <div className="report-page">
       <Navbar />
+      <main id="content" tabIndex={-1}>
 
       <section className="page-header">
         <div className="page-header-content">
@@ -24,10 +25,9 @@ export default function ReportLost() {
         <div className="info-card">
           <div className="info-icon">🔒</div>
           <div>
-            <h3>Your Information is Safe</h3>
+            <h3>Private Contact Details</h3>
             <p>
-              Your contact information should only be used to help reunite you
-              with your lost belongings.
+              Keep contact details out of the public description.
             </p>
           </div>
         </div>
@@ -55,6 +55,7 @@ export default function ReportLost() {
         </div>
       </section>
 
+      </main>
       <Footer />
     </div>
   );

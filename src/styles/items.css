@@ -40,7 +40,7 @@
   border-radius: 15px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr auto;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr auto;
   gap: 16px;
   align-items: end;
 }

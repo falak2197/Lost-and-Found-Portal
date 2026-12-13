@@ -633,7 +633,7 @@ footer hr {
 }
 
 /* NAVBAR RESPONSIVE */
-@media (max-width: 768px) {
+@media (max-width: 1120px) {
   .hamburger {
     display: flex;
   }
@@ -1035,4 +1035,47 @@ footer hr {
   .find-similar-btn {
     width: 100%;
   }
+}
+
+/* Keep long report text and controls inside narrow grids. */
+body { overflow-wrap: anywhere; }
+input, select, textarea, img { max-width: 100%; min-width: 0; }
+.form-group, .filter-box, .search-box, .hero-text, .hero-image, .portal-card,
+.history-item-info, .profile-row > *, .contact-form-card, .contact-info { min-width: 0; }
+:focus-visible { outline: 3px solid #1d4ed8 !important; outline-offset: 3px; }
+main:focus { outline: none !important; }
+html { scroll-padding-top: 6rem; }
+.skip-link { position: absolute; left: 1rem; top: -100px; padding: 10px; background: white; z-index: 2; }
+.skip-link:focus { top: 8px; }
+.detail-modal { z-index: 1100; }
+.modal-box { overscroll-behavior: contain; }
+.modal-actions-row { flex-wrap: wrap; }
+.modal-secondary-btn { text-decoration: none; }
+.navbar .user-greeting { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1120px) {
+  header { max-height: 100dvh; overflow-y: auto; }
+  .navbar .hamburger { order: 3; }
+}
+@media (max-width: 640px) {
+  .navbar .buttons.mobile-hidden { display: none; }
+  .navbar .buttons.mobile-open { display: flex; order: 5; width: 100%; flex-wrap: wrap; justify-content: center; }
+  .modal-body-content { padding: 16px; }
+  .modal-table { table-layout: fixed; width: 100%; }
+  .modal-table td { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.user-greeting-link { display: flex; flex-wrap: wrap; align-items: center; color: #1d4ed8; text-decoration: none; }
+.college-verified-badge { font-size: 13px; font-weight: 600; }
+.navbar .user-greeting span { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) {
+  .user-greeting-link { justify-content: center; }
+  .modal-actions-row > * { flex: 1 1 100%; text-align: center; }
 }

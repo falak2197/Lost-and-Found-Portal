@@ -298,9 +298,13 @@ export function mapLabelToCategory(className) {
 export async function loadRecognitionModel() {
   if (!modelPromise) {
     modelPromise = (async () => {
-      const tf = await import("@tensorflow/tfjs");
-      await tf.ready();
-      const mobilenet = await import("@tensorflow-models/mobilenet");
+      const [{ ready }, mobilenet] = await Promise.all([
+        import("@tensorflow/tfjs-core"),
+        import("@tensorflow-models/mobilenet"),
+        import("@tensorflow/tfjs-backend-cpu"),
+        import("@tensorflow/tfjs-backend-webgl"),
+      ]);
+      await ready();
       return mobilenet.load({ version: 2, alpha: 1.0 });
     })().catch((err) => {
       modelPromise = null;

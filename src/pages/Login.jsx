@@ -13,25 +13,25 @@ export default function Login() {
   const location = useLocation();
   const {
     isVerifiedStudent,
+    authError,
     login,
     resetPassword,
   } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState(location.state?.passwordChanged ? "Password updated. Sign in again." : "");
   const [errorMsg, setErrorMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
-  const redirectTimerRef = useRef(null);
 
   const allowedDomains = getAllowedCollegeDomains();
   const domainText =
     allowedDomains.length > 0
       ? allowedDomains.map((d) => `@${d}`).join(" / ")
-      : "@college.edu";
+      : "@chitkara.edu.in";
 
   const redirectTo = location.state?.from || "/";
 
@@ -40,12 +40,6 @@ export default function Login() {
       navigate(redirectTo, { replace: true });
     }
   }, [isVerifiedStudent, navigate, redirectTo]);
-
-  useEffect(() => {
-    return () => {
-      if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
-    };
-  }, []);
 
   const handleForgotPassword = async (e) => {
     e.preventDefault();
@@ -58,9 +52,7 @@ export default function Login() {
     }
     try {
       await resetPassword(email);
-      setSuccessMsg(
-        `ℹ️ Local Demo Mode: Account found for ${email.trim()}. Password reset emails are unavailable offline; use your registered password or demo credentials (student@${allowedDomains[0] || "college.edu"} / student123).`
-      );
+      setSuccessMsg("If the account exists, check your inbox for a password reset link.");
     } catch (err) {
       setErrorMsg(err.message || "Could not verify account email.");
     }
@@ -81,21 +73,16 @@ export default function Login() {
 
     setSubmitting(true);
     try {
-      const loggedProfile = await login(email.trim(), password);
-      setSuccessMsg(
-        `✅ Verified college login successful! Welcome, ${loggedProfile?.name || "Student"}.`
-      );
-      redirectTimerRef.current = setTimeout(() => {
-        navigate(redirectTo, { replace: true });
-      }, 600);
+      await login(email.trim(), password);
     } catch (err) {
       setErrorMsg(err?.message || "Invalid credentials.");
+    } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="auth-page">
+    <main className="auth-page">
       <div className="container">
         <div className="login-card">
           <Link to="/" className="card-logo">
@@ -103,16 +90,17 @@ export default function Login() {
           </Link>
           <h2>College Portal Login</h2>
           <p className="subtitle">
-            Restricted to verified students &amp; staff ({domainText}).
+            Sign in with your confirmed college email ({domainText}).
           </p>
 
           <form onSubmit={handleSubmit} noValidate>
             <SuccessMessage message={successMsg} />
-            <ErrorMessage message={errorMsg} />
+            <ErrorMessage message={errorMsg || authError} />
 
             <FormInput
               ref={emailRef}
               id="email"
+              autoComplete="username"
               label="College Email Address"
               type="email"
               required
@@ -125,6 +113,7 @@ export default function Login() {
             <FormInput
               ref={passwordRef}
               id="password"
+              autoComplete="current-password"
               label="Password"
               type="password"
               required
@@ -135,7 +124,7 @@ export default function Login() {
             />
 
             <div className="options">
-              <span className="college-domain-pill">🎓 Campus Verified Only</span>
+              <span className="college-domain-pill">🎓 Campus Account</span>
               <a
                 href="#forgot-password"
                 className="forgot-password"
@@ -159,6 +148,6 @@ export default function Login() {
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

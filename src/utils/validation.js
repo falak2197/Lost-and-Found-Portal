@@ -1,11 +1,18 @@
+import { campusDate, isValidEmail } from "./campus.js";
+
 import {
   getAllowedCollegeDomains,
   isCollegeEmail,
 } from "./storage.js";
 
+export function isValidPhone(phone) {
+  const value = String(phone || "").trim();
+  return /^\+?[\d ()-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, ""));
+}
+
 export function validateCollegeEmailInput(email) {
   const cleanEmail = (email || "").trim().toLowerCase();
-  if (!cleanEmail || cleanEmail.indexOf("@") === -1 || cleanEmail.indexOf(".") === -1) {
+  if (!isValidEmail(cleanEmail)) {
     return { valid: false, error: "Please enter a valid college email address." };
   }
 
@@ -28,18 +35,12 @@ export function validateCollegeEmailInput(email) {
   return { valid: true, error: "" };
 }
 
-export function validateReportForm(fields, type = "lost") {
+export function validateListing(fields, type = "lost") {
   const itemName = (fields.itemName || "").trim();
   const category = fields.category || "";
   const location = (fields.location || "").trim();
   const description = (fields.description || "").trim();
   const date = fields.date || "";
-  const exactBrandModel = (fields.exactBrandModel || "").trim();
-  const identifyingMarks = (fields.identifyingMarks || "").trim();
-  const contactName = (fields.contactName || "").trim();
-  const contactEmail = (fields.contactEmail || "").trim();
-  const contactPhone = (fields.contactPhone || "").trim();
-
   if (!itemName) {
     return {
       valid: false,
@@ -77,6 +78,23 @@ export function validateReportForm(fields, type = "lost") {
       field: "date",
     };
   }
+  const parsed = new Date(date);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(parsed.getTime()) ||
+      parsed.toISOString().slice(0, 10) !== date || date > campusDate()) {
+    return { valid: false, error: "Choose a valid date no later than today.", field: "date" };
+  }
+  return { valid: true };
+}
+
+export function validateReportForm(fields, type = "lost") {
+  const listing = validateListing(fields, type);
+  if (!listing.valid) return listing;
+  const exactBrandModel = (fields.exactBrandModel || "").trim();
+  const identifyingMarks = (fields.identifyingMarks || "").trim();
+  const contactName = (fields.contactName || "").trim();
+  const contactEmail = (fields.contactEmail || "").trim();
+  const contactPhone = (fields.contactPhone || "").trim();
+
   if (!exactBrandModel && !identifyingMarks) {
     return {
       valid: false,
@@ -88,13 +106,13 @@ export function validateReportForm(fields, type = "lost") {
   if (!contactName) {
     return { valid: false, error: "Please enter your full name.", field: "contactName" };
   }
-  if (!contactEmail || contactEmail.indexOf("@") === -1 || contactEmail.indexOf(".") === -1) {
+  if (!isCollegeEmail(contactEmail)) {
     return { valid: false, error: "Please enter a valid college email address.", field: "contactEmail" };
   }
-  if (!contactPhone || contactPhone.replace(/\D/g, "").length < 7) {
+  if (!isValidPhone(contactPhone)) {
     return {
       valid: false,
-      error: "Please enter a valid phone number (at least 7 digits).",
+      error: "Please enter a valid phone number (7-15 digits).",
       field: "contactPhone",
     };
   }
@@ -156,10 +174,10 @@ export function validateSignupForm({
   }
 
   const cleanPhone = (phone || "").trim();
-  if (!cleanPhone || cleanPhone.replace(/\D/g, "").length < 7) {
+  if (!isValidPhone(cleanPhone)) {
     return {
       valid: false,
-      error: "Please enter a valid phone number (at least 7 digits).",
+      error: "Please enter a valid phone number (7-15 digits).",
       field: "phone",
     };
   }
@@ -192,7 +210,7 @@ export function validateContactForm({ name, email, subject, message }) {
     return { valid: false, error: "Please enter your name.", field: "name" };
   }
   const cleanEmail = (email || "").trim();
-  if (!cleanEmail || cleanEmail.indexOf("@") === -1 || cleanEmail.indexOf(".") === -1) {
+  if (!isValidEmail(cleanEmail)) {
     return { valid: false, error: "Please enter a valid email address.", field: "email" };
   }
   if (!(subject || "").trim()) {

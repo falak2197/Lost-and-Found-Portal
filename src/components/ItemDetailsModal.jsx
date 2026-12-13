@@ -1,3 +1,5 @@
+import { useDialogFocus } from "../hooks/useDialogFocus";
+import { Link } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import SimilarItemsSection from "./SimilarItemsSection";
 import {
@@ -5,7 +7,8 @@ import {
   getCategoryLabel,
   getStatusBadgeClass,
 } from "../utils/storage";
-import { findSimilarItemsFromStorage } from "../utils/similarItems";
+import { useSimilarItems } from "../hooks/useSimilarItems";
+import LoadError from "./LoadError";
 import { useAuth } from "../context/AuthContext";
 import { useItems } from "../context/ItemContext";
 
@@ -27,15 +30,11 @@ export default function ItemDetailsModal({
   } = useItems();
 
   const [inspectedMatch, setInspectedMatch] = useState(null);
-  const [searchingSimilar, setSearchingSimilar] = useState(false);
-  const [similarResult, setSimilarResult] = useState({
-    hasSearched: false,
-    matches: [],
-    totalCandidatesAvailable: 0,
-  });
+  const { search, similarResult, searchingSimilar, itemsError } = useSimilarItems();
 
   // Private details fetched ONLY when owner or admin
-  const [privateDetails, setPrivateDetails] = useState(null);
+  const [proof, setProof] = useState(null);
+  const [privateError, setPrivateError] = useState("");
   const [loadingPrivate, setLoadingPrivate] = useState(false);
 
   // Suspicious report form state
@@ -49,18 +48,14 @@ export default function ItemDetailsModal({
   const similarSectionRef = useRef(null);
 
   const activeItem = inspectedMatch || item;
+  const privateDetails = proof?.id === activeItem?.id ? proof?.details : null;
   const activeIsOwner = inspectedMatch ? isItemOwner(inspectedMatch) : isOwner;
   const canAccessPrivate = Boolean(activeItem && (activeIsOwner || isAdmin));
 
   useEffect(() => {
     setInspectedMatch(null);
-    setSearchingSimilar(false);
-    setSimilarResult({
-      hasSearched: false,
-      matches: [],
-      totalCandidatesAvailable: 0,
-    });
-  }, [item]);
+    search(null);
+  }, [item?.id, search]);
 
   useEffect(() => {
     setReportReason("");
@@ -74,15 +69,17 @@ export default function ItemDetailsModal({
     let active = true;
     async function loadPrivate() {
       if (!activeItem || !canAccessPrivate || mode !== "view") {
-        setPrivateDetails(null);
+        setProof(null);
         return;
       }
+      setPrivateError("");
+      setProof(null);
       setLoadingPrivate(true);
       try {
         const priv = await getPrivateItemDetails(activeItem.id);
-        if (active) setPrivateDetails(priv);
-      } catch {
-        if (active) setPrivateDetails(null);
+        if (active) setProof({ id: activeItem.id, details: priv });
+      } catch (error) {
+        if (active) setPrivateError(error.message);
       } finally {
         if (active) setLoadingPrivate(false);
       }
@@ -99,16 +96,7 @@ export default function ItemDetailsModal({
     };
   }, []);
 
-  useEffect(() => {
-    if (!item) return;
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [item, onClose]);
+  const dialog = useDialogFocus(Boolean(activeItem), onClose);
 
   if (!activeItem) return null;
 
@@ -126,16 +114,7 @@ export default function ItemDetailsModal({
   }
 
   const handleFindSimilarClick = () => {
-    setSearchingSimilar(true);
-    const result = findSimilarItemsFromStorage(activeItem, {
-      targetType: isFound ? "lost" : "found",
-    });
-    setSimilarResult({
-      hasSearched: true,
-      matches: result.matches,
-      totalCandidatesAvailable: result.totalCandidatesAvailable,
-    });
-    setSearchingSimilar(false);
+    search(activeItem);
     setTimeout(() => {
       similarSectionRef.current?.scrollIntoView({
         behavior: "smooth",
@@ -167,7 +146,7 @@ export default function ItemDetailsModal({
       });
       setFeedback({
         type: "success",
-        text: "✅ Thank you. Your report has been sent to Campus Admins for review.",
+        text: "✅ Thank you. Your report was submitted for admin review.",
       });
       showToast("🚩 Suspicious report submitted to Admin.");
       closeTimerRef.current = setTimeout(() => {
@@ -205,6 +184,7 @@ export default function ItemDetailsModal({
 
   return (
     <div
+      ref={dialog}
       className="detail-modal"
       role="dialog"
       aria-modal="true"
@@ -245,9 +225,7 @@ export default function ItemDetailsModal({
           {mode === "view" && (
             <div className="modal-item-info">
               <div className="modal-privacy-note">
-                🔒 For campus security, exact brand/serial details, private photos,
-                and personal contact information remain protected for authorized
-                owners and college staff.
+                🔒 Only the report owner and admins can view proof and contact details.
               </div>
 
               <table className="modal-table">
@@ -293,12 +271,12 @@ export default function ItemDetailsModal({
                 </tbody>
               </table>
 
-              {!isFound && !inspectedMatch && (
+              {!inspectedMatch && (
                 <>
                   <div className="similar-finder-bar compact">
                     <div className="similar-finder-bar-text">
                       <strong>Similar Item Finder</strong>
-                      <p>Search active found items for possible matches.</p>
+                      <p>Search active {isFound ? "lost" : "found"} items for possible matches.</p>
                     </div>
                     <button
                       type="button"
@@ -311,11 +289,12 @@ export default function ItemDetailsModal({
                   </div>
 
                   <div ref={similarSectionRef}>
+                    {itemsError && <LoadError />}
                     <SimilarItemsSection
                       compact
                       matches={similarResult.matches}
                       totalCandidatesAvailable={similarResult.totalCandidatesAvailable}
-                      targetType="found"
+                      targetType={isFound ? "lost" : "found"}
                       loading={searchingSimilar}
                       hasSearched={similarResult.hasSearched}
                       onViewDetails={(matchedItem) => {
@@ -333,7 +312,7 @@ export default function ItemDetailsModal({
                   <h4>🔐 Private Verification &amp; Contact Details (Owner / Admin Only)</h4>
                   {loadingPrivate ? (
                     <p className="muted-small">Loading private details...</p>
-                  ) : privateDetails ? (
+                  ) : privateError ? <p role="alert">{privateError}</p> : privateDetails ? (
                     <>
                       {privateDetails.privateImageUrl && (
                         <img
@@ -401,6 +380,11 @@ export default function ItemDetailsModal({
                   </button>
                 )}
 
+                {canAccessPrivate && (
+                  <Link className="modal-secondary-btn" to={`/${activeItem.type}-items/${activeItem.id}/edit`}>
+                    Edit report
+                  </Link>
+                )}
                 {(activeIsOwner || isAdmin) && !isResolved && (
                   <button
                     type="button"
@@ -507,6 +491,7 @@ export default function ItemDetailsModal({
                 style={{
                   display: "flex",
                   gap: "12px",
+                  flexWrap: "wrap",
                   justifyContent: "center",
                 }}
               >

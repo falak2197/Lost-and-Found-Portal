@@ -45,25 +45,17 @@ export default function Signup() {
     password: useRef(null),
     confirmPassword: useRef(null),
   };
-  const redirectTimerRef = useRef(null);
-
   const allowedDomains = getAllowedCollegeDomains();
   const domainText =
     allowedDomains.length > 0
       ? allowedDomains.map((d) => `@${d}`).join(" / ")
-      : "@college.edu";
+      : "@chitkara.edu.in";
 
   useEffect(() => {
     if (isVerifiedStudent) {
       navigate("/", { replace: true });
     }
   }, [isVerifiedStudent, navigate]);
-
-  useEffect(() => {
-    return () => {
-      if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
-    };
-  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -90,7 +82,7 @@ export default function Signup() {
 
     setSubmitting(true);
     try {
-      const result = await register({
+      await register({
         name,
         email,
         studentId,
@@ -100,10 +92,7 @@ export default function Signup() {
         password,
       });
 
-      setSuccessMsg(
-        `✅ Account created for ${result.email}!\n` +
-          `You can now sign in with your college email and password.`
-      );
+      setSuccessMsg("Check your college inbox for a confirmation link before signing in. If already registered, use Login.");
 
       setName("");
       setEmail("");
@@ -115,9 +104,7 @@ export default function Signup() {
       setConfirmPassword("");
       setTerms(false);
 
-      redirectTimerRef.current = setTimeout(() => {
-        navigate("/login");
-      }, 1800);
+      setSubmitting(false);
     } catch (err) {
       setErrorMsg(err.message || "Failed to register account.");
       setSubmitting(false);
@@ -125,7 +112,7 @@ export default function Signup() {
   };
 
   return (
-    <div className="auth-page">
+    <main className="auth-page">
       <div className="container">
         <div className="signup-card">
           <Link to="/" className="card-logo">
@@ -133,7 +120,7 @@ export default function Signup() {
           </Link>
           <h2>Student Registration</h2>
           <p className="subtitle">
-            Register using your official college email ({domainText}).
+            Use your college email ({domainText}) and confirm it through the link in your inbox.
           </p>
 
           <form onSubmit={handleSubmit} noValidate>
@@ -143,6 +130,7 @@ export default function Signup() {
             <FormInput
               ref={fieldRefs.name}
               id="name"
+              autoComplete="name"
               label="Full Name"
               required
               wrapperClassName="input-box"
@@ -154,13 +142,14 @@ export default function Signup() {
             <FormInput
               ref={fieldRefs.email}
               id="email"
+              autoComplete="username"
               label="College Email ID"
               type="email"
               required
               wrapperClassName="input-box"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={`e.g., student@${allowedDomains[0] || "college.edu"}`}
+              placeholder={`e.g., student@${allowedDomains[0] || "chitkara.edu.in"}`}
             />
 
             <FormInput
@@ -201,6 +190,7 @@ export default function Signup() {
             <FormInput
               ref={fieldRefs.phone}
               id="phone"
+              autoComplete="tel"
               label="Phone Number (Private)"
               type="tel"
               required
@@ -213,6 +203,7 @@ export default function Signup() {
             <FormInput
               ref={fieldRefs.password}
               id="password"
+              autoComplete="new-password"
               label="Password"
               type="password"
               required
@@ -225,6 +216,7 @@ export default function Signup() {
             <FormInput
               ref={fieldRefs.confirmPassword}
               id="confirm-password"
+              autoComplete="new-password"
               label="Confirm Password"
               type="password"
               required
@@ -262,6 +254,6 @@ export default function Signup() {
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

@@ -11,6 +11,8 @@ export default function FilterSection({
   date,
   onDateChange,
   locationOptions,
+  order,
+  onOrderChange,
   onSearchClick,
 }) {
   return (
@@ -67,6 +69,14 @@ export default function FilterSection({
           />
         </div>
 
+        <div className="filter-box">
+          <label htmlFor="sort-order">Sort by</label>
+          <select id="sort-order" value={order} onChange={e => onOrderChange(e.target.value)}>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="name">Item name</option>
+          </select>
+        </div>
         <button type="button" className="search-btn" onClick={onSearchClick}>
           Search
         </button>

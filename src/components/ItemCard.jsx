@@ -24,9 +24,9 @@ export default function ItemCard({
   const isResolved = statusLabel === "Resolved";
 
   return (
-    <div className={`item-card ${isResolved ? "resolved-card" : ""}`}>
+    <article className={`item-card ${isResolved ? "resolved-card" : ""}`}>
       <div className="item-image">
-        <img src={placeholder} alt={categoryLabel} />
+        <img src={placeholder} loading="lazy" alt="" />
         <span className={`status-badge ${getStatusBadgeClass(statusLabel)}`}>
           {statusLabel}
         </span>
@@ -86,6 +86,6 @@ export default function ItemCard({
           </button>
         )}
       </div>
-    </div>
+    </article>
   );
 }

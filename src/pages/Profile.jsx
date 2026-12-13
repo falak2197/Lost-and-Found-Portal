@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import LoadError from "../components/LoadError";
 import ItemDetailsModal from "../components/ItemDetailsModal";
 import LoadingSpinner from "../components/LoadingSpinner";
 import { useAuth } from "../context/AuthContext";
@@ -12,12 +13,14 @@ import {
   getStatusBadgeClass,
 } from "../utils/storage";
 import "../styles/portal.css";
+import { isValidPhone } from "../utils/validation";
 
 export default function Profile() {
   const { user, isAdmin, updateUserProfile } = useAuth();
   const {
     myItems,
     loadingItems,
+    itemsError,
     markItemResolved,
     deleteItem,
     showToast,
@@ -35,19 +38,19 @@ export default function Profile() {
   const [modalMode, setModalMode] = useState("view");
 
   useEffect(() => {
-    if (user) {
+    if (user && !editing) {
       setName(user.name || "");
       setPhone(user.phone || "");
       setStudentId(user.studentId || "");
       setDepartment(user.department || "");
       setYear(user.year || "");
     }
-  }, [user]);
+  }, [user, editing]);
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !phone.trim()) {
-      showToast("Name and phone number are required.", "error");
+    if (!name.trim() || !isValidPhone(phone)) {
+      showToast("Name and a valid phone number are required.", "error");
       return;
     }
     setSaving(true);
@@ -79,11 +82,12 @@ export default function Profile() {
   return (
     <div className="portal-page">
       <Navbar />
+      <main id="content" tabIndex={-1}>
 
       <section className="portal-hero">
         <div className="portal-hero-content">
           <span className="hero-badge-pill">
-            {isAdmin ? "🛡️ Authorized College Staff" : "✓ Verified College Student"}
+            {isAdmin ? "🛡️ Campus Admin" : "✓ Verified Student"}
           </span>
           <h1>My Campus Profile</h1>
           <p>
@@ -119,7 +123,7 @@ export default function Profile() {
                   <span>College Email</span>
                   <strong>
                     {user?.email || "N/A"}{" "}
-                    <span className="inline-verified-tag">✓ Verified</span>
+                    <span className="inline-verified-tag">✓ Email confirmed</span>
                   </strong>
                 </div>
                 <div className="profile-row">
@@ -255,7 +259,7 @@ export default function Profile() {
 
           {loadingItems ? (
             <LoadingSpinner message="Loading your report history..." />
-          ) : myItems.length === 0 ? (
+          ) : itemsError ? <LoadError /> : myItems.length === 0 ? (
             <div className="empty-state-box">
               <p>You haven't reported any lost or found items yet.</p>
             </div>
@@ -337,6 +341,7 @@ export default function Profile() {
         onDeleteConfirm={(it) => deleteItem(it.id)}
       />
 
+      </main>
       <Footer />
     </div>
   );

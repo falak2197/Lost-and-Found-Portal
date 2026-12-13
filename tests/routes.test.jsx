@@ -1,0 +1,119 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import App from "../src/App";
+import { mockSession } from "./mockSession";
+import * as items from "../src/services/items";
+
+jest.mock("../src/services/items");
+
+const item = { id: "one", ownerId: "owner", type: "lost", itemName: "Watch", category: "jewellery",
+  location: "Central Library", locationCode: "library", description: "Blue watch", status: "Lost", date: "2025-02-01" };
+
+function open(path, uid = "owner") {
+  window.history.replaceState(null, "", path);
+  window.scrollTo = jest.fn();
+  mockSession(uid);
+  items.listItems.mockResolvedValue([item]);
+  items.privateDetails.mockResolvedValue({ contactName: "Private student" });
+  render(<App />);
+}
+
+test("deep link to a protected edit page redirects signed-out visitors", async () => {
+  open("/lost-items/one/edit", null);
+  expect(await screen.findByText("College Portal Login")).toBeInTheDocument();
+  expect(items.listItems).not.toHaveBeenCalled();
+});
+
+test("opening and editing an owned report preserves its nested route", async () => {
+  open("/lost-items");
+  fireEvent.click(await screen.findByText("View Details"));
+  expect(await screen.findByText("Private student")).toBeInTheDocument();
+  expect(location.pathname).toBe("/lost-items/one");
+  fireEvent.click(screen.getByText("Edit report"));
+  const input = await screen.findByLabelText(/Item name/);
+  expect(location.pathname).toBe("/lost-items/one/edit");
+  fireEvent.change(input, { target: { value: "Blue watch" } });
+  fireEvent.click(screen.getByText("Save changes"));
+  await waitFor(() => expect(items.editReport).toHaveBeenCalledWith("one",
+    expect.objectContaining({ itemName: "Blue watch" })));
+  await waitFor(() => expect(location.pathname).toBe("/lost-items/one"));
+});
+
+test("peer edit URL cannot load proof or change another user's report", async () => {
+  open("/lost-items/one/edit", "peer");
+  expect(await screen.findByText(/Only the owner or an admin can edit/)).toBeInTheDocument();
+  expect(items.privateDetails).not.toHaveBeenCalled();
+  expect(screen.queryByText("Save changes")).not.toBeInTheDocument();
+});
+
+test("wrong report type produces a report-specific 404", async () => {
+  open("/found-items/one");
+  expect(await screen.findByText(/404 .* Report not found/)).toBeInTheDocument();
+});
+
+test("unknown routes have a real fallback", async () => {
+  open("/unknown", null);
+  expect(await screen.findByText(/404 .* Page not found/)).toBeInTheDocument();
+});
+
+test("found listings search the shared lost feed without exposing another user's proof", async () => {
+  items.listItems.mockResolvedValueOnce([item, { ...item, id: "two", type: "found", status: "Found" }]);
+  open("/found-items/two", "peer");
+  fireEvent.click(await screen.findByText("Find Similar Items"));
+  expect(await screen.findByText("100% Match")).toBeInTheDocument();
+  expect(items.privateDetails).not.toHaveBeenCalled();
+});
+
+test("profile includes resolved reports but excludes other students", async () => {
+  items.listItems.mockResolvedValueOnce([{ ...item, status: "Resolved" },
+    { ...item, id: "peer", ownerId: "peer", itemName: "Private history" }]);
+  open("/profile");
+  expect(await screen.findByText("Watch")).toBeInTheDocument();
+  expect(screen.queryByText("Private history")).not.toBeInTheDocument();
+});
+
+test("student cannot access the staff dashboard", async () => {
+  open("/admin");
+  expect(await screen.findByText("Access Restricted")).toBeInTheDocument();
+});
+
+test("keyboard opens and dismisses the menu and returns focus after closing a report", async () => {
+  open("/lost-items");
+  const view = await screen.findByText("View Details");
+  const toggle = screen.getByRole("button", { name: "Toggle navigation" });
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  fireEvent.keyDown(toggle, { key: "Escape" });
+  expect(toggle).toHaveFocus();
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  view.focus();
+  fireEvent.click(view);
+  const close = await screen.findByRole("button", { name: "Close modal" });
+  expect(close).toHaveFocus();
+  fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+  expect(screen.getByRole("dialog")).toContainElement(document.activeElement);
+  fireEvent.keyDown(document.activeElement, { key: "Escape" });
+  await waitFor(() => expect(view).toHaveFocus());
+});
+
+test("sort and search share the same filtered feed without reordering the original", async () => {
+  items.listItems.mockResolvedValueOnce([item, { ...item, id: "two", itemName: "Bag" }]);
+  open("/lost-items");
+  await screen.findByText("Watch");
+  const first = () => screen.getAllByRole("article")[0];
+  const sort = screen.getByLabelText("Sort by");
+  fireEvent.change(sort, { target: { value: "name" } });
+  expect(first()).toHaveTextContent("Bag");
+  fireEvent.change(sort, { target: { value: "newest" } });
+  expect(first()).toHaveTextContent("Watch");
+  fireEvent.change(screen.getByLabelText("Search Items"), { target: { value: "bag" } });
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  expect(first()).toHaveTextContent("Bag");
+});
+
+test("retry distinguishes a failed feed from an empty feed", async () => {
+  items.listItems.mockRejectedValueOnce(new Error("Offline"));
+  open("/found-items");
+  expect(await screen.findByText("Offline")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Retry"));
+  expect(await screen.findByText(/No active found items/i)).toBeInTheDocument();
+});

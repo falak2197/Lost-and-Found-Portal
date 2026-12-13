@@ -1,5 +1,6 @@
-import { useState, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import LoadError from "../components/LoadError";
+import { Link, Outlet, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import FilterSection from "../components/FilterSection";
@@ -9,38 +10,25 @@ import LoadingSpinner from "../components/LoadingSpinner";
 import { useItems } from "../context/ItemContext";
 import { useAuth } from "../context/AuthContext";
 import { FOUND_LOCATION_OPTIONS } from "../utils/storage";
-import { filterItems } from "../utils/filterItems";
+import { useListingFilters } from "../hooks/useListingFilters";
 import "../styles/items.css";
 
 export default function FoundItems() {
   const {
     foundItems,
     loadingFound,
+    itemsError,
+    loadItems,
     deleteItem,
     markItemResolved,
     showToast,
   } = useItems();
   const { isItemOwner, isAdmin } = useAuth();
 
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
-  const [location, setLocation] = useState("");
-  const [date, setDate] = useState("");
-
+  const navigate = useNavigate();
+  const { filteredItems, controls } = useListingFilters(foundItems);
   const [selectedItem, setSelectedItem] = useState(null);
   const [modalMode, setModalMode] = useState("view");
-
-  const filteredItems = useMemo(
-    () =>
-      filterItems(foundItems, {
-        search,
-        category,
-        location,
-        date,
-        includeResolved: false,
-      }),
-    [foundItems, search, category, location, date]
-  );
 
   const openModal = (item, mode) => {
     if (mode === "delete" && !isItemOwner(item) && !isAdmin) {
@@ -68,6 +56,7 @@ export default function FoundItems() {
   return (
     <div className="items-page">
       <Navbar />
+      <main id="content" tabIndex={-1}>
 
       <section className="page-hero">
         <div className="page-hero-content">
@@ -80,16 +69,9 @@ export default function FoundItems() {
       </section>
 
       <FilterSection
-        search={search}
-        onSearchChange={setSearch}
-        category={category}
-        onCategoryChange={setCategory}
-        location={location}
-        onLocationChange={setLocation}
-        date={date}
-        onDateChange={setDate}
+        {...controls}
         locationOptions={FOUND_LOCATION_OPTIONS}
-        onSearchClick={() => {}}
+        onSearchClick={loadItems}
       />
 
       <section className="items-section">
@@ -97,8 +79,7 @@ export default function FoundItems() {
           <div>
             <h2>Active Found Item Reports</h2>
             <p>
-              Private verification details remain protected for authorized
-              owners and campus staff.
+              Only owners and admins can view private details.
             </p>
           </div>
           <Link to="/report-found" className="report-btn">
@@ -108,7 +89,7 @@ export default function FoundItems() {
 
         {loadingFound ? (
           <LoadingSpinner message="Loading campus found items..." />
-        ) : filteredItems.length === 0 ? (
+        ) : itemsError ? <LoadError /> : filteredItems.length === 0 ? (
           <div className="no-results">
             <h3>No active found items</h3>
             <p>
@@ -124,7 +105,7 @@ export default function FoundItems() {
                 item={item}
                 type="found"
                 isOwner={isItemOwner(item)}
-                onViewDetails={(it) => openModal(it, "view")}
+                onViewDetails={(it) => navigate(it.id)}
                 onMarkResolved={handleMarkResolved}
                 onDelete={(it) => openModal(it, "delete")}
               />
@@ -133,6 +114,7 @@ export default function FoundItems() {
         )}
       </section>
 
+      <Outlet />
       <ItemDetailsModal
         item={selectedItem}
         type="found"
@@ -154,6 +136,7 @@ export default function FoundItems() {
         </Link>
       </section>
 
+      </main>
       <Footer />
     </div>
   );

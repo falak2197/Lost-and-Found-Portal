@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import LoadError from "../components/LoadError";
 import ItemDetailsModal from "../components/ItemDetailsModal";
 import LoadingSpinner from "../components/LoadingSpinner";
 import { useAuth } from "../context/AuthContext";
@@ -25,6 +26,7 @@ export default function AdminDashboard() {
   } = useItems();
 
   const [activeTab, setActiveTab] = useState("items");
+  const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
   const [adminData, setAdminData] = useState({
     students: [],
@@ -37,15 +39,16 @@ export default function AdminDashboard() {
 
   const loadAll = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const data = await fetchAdminData();
       setAdminData(data);
     } catch (err) {
-      showToast(err.message || "Failed to load admin dashboard.", "error");
+      setLoadError(err.message || "Failed to load admin dashboard.");
     } finally {
       setLoading(false);
     }
-  }, [fetchAdminData, showToast]);
+  }, [fetchAdminData]);
 
   useEffect(() => {
     loadAll();
@@ -109,13 +112,14 @@ export default function AdminDashboard() {
   return (
     <div className="portal-page">
       <Navbar />
+      <main id="content" tabIndex={-1}>
 
       <section className="portal-hero">
         <div className="portal-hero-content">
           <span className="hero-badge-pill">🛡️ College Staff Admin Panel</span>
           <h1>Campus Admin Dashboard</h1>
           <p>
-            Manage verified student accounts, inspect suspicious reports, and
+            Manage campus accounts, inspect suspicious reports, and
             oversee active and resolved items.
           </p>
         </div>
@@ -125,7 +129,7 @@ export default function AdminDashboard() {
         <div className="admin-stats-grid">
           <div className="admin-stat-card">
             <strong>{adminData.students.length}</strong>
-            <span>Verified Accounts</span>
+            <span>Campus Accounts</span>
           </div>
           <div className="admin-stat-card">
             <strong>{activeItemsCount}</strong>
@@ -145,6 +149,7 @@ export default function AdminDashboard() {
           <button
             type="button"
             className={`tab-pill ${activeTab === "items" ? "active" : ""}`}
+            aria-pressed={activeTab === "items"}
             onClick={() => setActiveTab("items")}
           >
             All &amp; Resolved Reports ({adminData.items.length})
@@ -152,6 +157,7 @@ export default function AdminDashboard() {
           <button
             type="button"
             className={`tab-pill ${activeTab === "flags" ? "active" : ""}`}
+            aria-pressed={activeTab === "flags"}
             onClick={() => setActiveTab("flags")}
           >
             Suspicious Reports ({openFlagsCount} open)
@@ -159,6 +165,7 @@ export default function AdminDashboard() {
           <button
             type="button"
             className={`tab-pill ${activeTab === "students" ? "active" : ""}`}
+            aria-pressed={activeTab === "students"}
             onClick={() => setActiveTab("students")}
           >
             Student Accounts ({adminData.students.length})
@@ -166,13 +173,14 @@ export default function AdminDashboard() {
           <button
             type="button"
             className={`tab-pill ${activeTab === "messages" ? "active" : ""}`}
+            aria-pressed={activeTab === "messages"}
             onClick={() => setActiveTab("messages")}
           >
             Helpdesk Messages ({adminData.contactMessages.length})
           </button>
         </div>
 
-        {loading ? (
+        {loadError ? <LoadError error={loadError} retry={loadAll} /> : loading ? (
           <LoadingSpinner message="Loading campus admin records..." />
         ) : (
           <>
@@ -350,7 +358,7 @@ export default function AdminDashboard() {
                           </span>
                         </td>
                         <td>
-                          {st.uid !== user?.uid && (
+                          {st.role === "student" && st.uid !== user?.uid && (
                             <button
                               type="button"
                               className={`small-btn ${
@@ -413,6 +421,7 @@ export default function AdminDashboard() {
         onDeleteConfirm={handleDeleteReport}
       />
 
+      </main>
       <Footer />
     </div>
   );

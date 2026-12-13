@@ -6,10 +6,10 @@ export default function LoadingSpinner({
 }) {
   if (fullScreen) {
     return (
-      <div className="loading-page">
+      <div className="loading-page" role="status" aria-live="polite">
         <div className="main">
           <h1>Welcome</h1>
-          <div className="circle" aria-label="Loading progress"></div>
+          <div className="circle" aria-hidden="true"></div>
           <p>Please wait while the website loads.</p>
         </div>
       </div>

@@ -3,4 +3,19 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          // CommonJS helpers are shared with React. Keep them out of lazy ML chunks.
+          if (id.includes("commonjsHelpers")) return "interop";
+          if (id.includes("/node_modules/@supabase/")) return "supabase";
+          const tf = id.match(/\/node_modules\/@tensorflow\/(tfjs-[^/]+)\//);
+          // These WebGL utilities import kernels and must ship alongside them.
+          if (tf?.[1] === "tfjs-backend-webgl" && /\/dist\/(kernels|kernel_utils\/(arg_min_max|kernel_funcs_utils)|register_all|index|base)/.test(id)) return "tfjs-webgl-kernels";
+          if (tf) return tf[1];
+        },
+      },
+    },
+  },
 });

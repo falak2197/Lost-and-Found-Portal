@@ -13,6 +13,7 @@ const FormInput = forwardRef(function FormInput(
     options = [],
     defaultOptionLabel = "Select Option",
     rows = 4,
+    autoComplete,
     wrapperClassName = "form-group",
   },
   ref
@@ -56,6 +57,7 @@ const FormInput = forwardRef(function FormInput(
       ) : (
         <input
           ref={ref}
+          autoComplete={autoComplete}
           type={type}
           id={id}
           name={name || id}

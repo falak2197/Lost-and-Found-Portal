@@ -7,7 +7,6 @@ import SuccessMessage from "../components/SuccessMessage";
 import ErrorMessage from "../components/ErrorMessage";
 import { useAuth } from "../context/AuthContext";
 import { useItems } from "../context/ItemContext";
-import { generateId } from "../utils/storage";
 import { validateContactForm } from "../utils/validation";
 import "../styles/contact.css";
 
@@ -42,6 +41,7 @@ export default function Contact() {
     setSuccessMsg("");
     setErrorMsg("");
 
+    if (!user) return setErrorMsg("Sign in to send a message.");
     const validation = validateContactForm({ name, email, subject, message });
     if (!validation.valid) {
       setErrorMsg(validation.error);
@@ -50,30 +50,23 @@ export default function Contact() {
     }
 
     const contactMessage = {
-      id: generateId("msg"),
       name: name.trim(),
       email: email.trim(),
       subject: subject.trim(),
       message: message.trim(),
-      userId: user?.uid || "",
-      sentAt: new Date().toISOString(),
     };
 
     setSubmitting(true);
     try {
       const saved = await saveContactMessage(contactMessage);
       setSuccessMsg(
-        `✅ Thank you, ${saved.name}! Your message has been received by the Campus Lost & Found office.`
+        `✅ Thank you, ${saved.name}! Your message was saved in the campus admin inbox.`
       );
       setSubject("");
       setMessage("");
-      if (!user) {
-        setName("");
-        setEmail("");
-      }
     } catch (err) {
       setErrorMsg(
-        "Failed to send message: " + (err.message || "Please try again.")
+        "Failed to save message: " + (err.message || "Please try again.")
       );
     } finally {
       setSubmitting(false);
@@ -83,13 +76,13 @@ export default function Contact() {
   return (
     <div className="contact-page">
       <Navbar />
+      <main id="content" tabIndex={-1}>
 
       <section className="contact-hero">
         <div className="contact-hero-content">
           <h1>Campus Helpdesk &amp; Contact</h1>
           <p>
-            Have a question, account verification issue, or need help recovering a
-            belonging on campus? Reach out to the college Lost &amp; Found staff.
+            Sign in to send a message to campus administrators.
           </p>
         </div>
       </section>
@@ -120,15 +113,15 @@ export default function Contact() {
               <div className="info-icon">🔒</div>
               <div>
                 <h3>Privacy First</h3>
-                <p>Verified college students only</p>
+                <p>Campus admin inbox</p>
               </div>
             </div>
           </div>
 
           <div className="contact-form-card">
-            <h2>Send Us a Message</h2>
+            <h2>Send a Message</h2>
             <p className="form-subtitle">
-              Fill out the form below and campus staff will review your inquiry.
+              Messages are available to campus administrators for review.
             </p>
 
             <form onSubmit={handleSubmit} noValidate>
@@ -182,9 +175,9 @@ export default function Contact() {
                 placeholder="Write your message here..."
               />
 
-              <button type="submit" className="send-btn" disabled={submitting}>
-                {submitting ? "Sending Message..." : "Send Message"}
-              </button>
+              {user ? <button type="submit" className="send-btn" disabled={submitting}>
+                {submitting ? "Saving..." : "Send Message"}
+              </button> : <Link to="/login" state={{ from: "/contact" }}>Sign in to send a message</Link>}
             </form>
           </div>
         </div>
@@ -193,8 +186,8 @@ export default function Contact() {
       <section className="cta">
         <h2>Need to Report an Item?</h2>
         <p>
-          Sign in with your verified college email to report a lost or found
-          belonging securely.
+          Sign in with your campus account to report a lost or found
+          belonging.
         </p>
         <div className="cta-buttons">
           <Link to="/report-lost" className="primary-btn">
@@ -206,6 +199,7 @@ export default function Contact() {
         </div>
       </section>
 
+      </main>
       <Footer />
     </div>
   );

@@ -1,5 +1,3 @@
-import { getStoredItems } from "./storage.js";
-
 const STOP_WORDS = new Set([
   "a",
   "an",
@@ -233,7 +231,7 @@ export function calculateItemSimilarity(sourceItem, candidateItem) {
 }
 
 /**
- * Validates that a candidate record retrieved from LocalStorage has minimum required fields.
+ * Validates that a candidate record retrieved from the API has minimum required fields.
  */
 export function isValidStoredItem(item) {
   if (!item || typeof item !== "object") return false;
@@ -270,7 +268,9 @@ export function findSimilarItems(sourceItem, candidateItems, options = {}) {
   const scored = [];
   for (const candidate of validCandidates) {
     const { score, breakdown } = calculateItemSimilarity(sourceItem, candidate);
-    if (score >= minScore && (breakdown.nameScore > 0 || breakdown.categoryScore > 0)) {
+    const corroboratedCategory = breakdown.categoryScore > 0 &&
+      (breakdown.locationScore > 0 || breakdown.dateScore > 0);
+    if (score >= minScore && (breakdown.nameScore > 0 || corroboratedCategory)) {
       scored.push({
         item: candidate,
         matchScore: score,
@@ -292,13 +292,4 @@ export function findSimilarItems(sourceItem, candidateItems, options = {}) {
     matches: scored.slice(0, maxResults),
     totalCandidatesAvailable: validCandidates.length,
   };
-}
-
-/**
- * Reads items directly from LocalStorage (lf_portal_items) and finds similar items.
- */
-export function findSimilarItemsFromStorage(sourceItem, options = {}) {
-  const storedItems = getStoredItems();
-  const safeArray = Array.isArray(storedItems) ? storedItems : [];
-  return findSimilarItems(sourceItem, safeArray, options);
 }

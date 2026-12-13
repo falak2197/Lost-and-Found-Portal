@@ -1,7 +1,7 @@
-import { useItems } from "../context/ItemContext";
+import { useToast } from "../context/ItemContext";
 
 export default function ToastNotification() {
-  const { toast } = useItems();
+  const toast = useToast();
 
   return (
     <div

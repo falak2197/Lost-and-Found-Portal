@@ -7,6 +7,7 @@ export default function ReportFound() {
   return (
     <div className="report-page">
       <Navbar />
+      <main id="content" tabIndex={-1}>
 
       <section className="page-header">
         <div className="page-header-content">
@@ -55,6 +56,7 @@ export default function ReportFound() {
         </div>
       </section>
 
+      </main>
       <Footer />
     </div>
   );

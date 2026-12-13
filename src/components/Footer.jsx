@@ -7,7 +7,7 @@ export default function Footer() {
         <div>
           <h3>LostFound</h3>
           <p>
-            A secure, college-exclusive portal for verified students to report,
+            A campus portal for students to report,
             match, and recover campus belongings.
           </p>
         </div>

@@ -1,7 +1,10 @@
 // ============================================================
-// storage.js — Centralized LocalStorage Utility, Campus Config
+// storage.js — Campus configuration
 // & Shared Formatting Helpers
 // ============================================================
+
+import { isValidEmail } from "./campus.js";
+import { campusEnv } from "./campusEnv.js";
 
 export const DEFAULT_LOST_PLACEHOLDER =
   "https://placehold.co/400x250/e8f0fe/2563eb?text=Lost+Item";
@@ -40,39 +43,16 @@ export const LOST_LOCATION_OPTIONS = CAMPUS_LOCATION_OPTIONS;
 export const FOUND_LOCATION_OPTIONS = CAMPUS_LOCATION_OPTIONS;
 
 export const COLLEGE_NAME =
-  (import.meta.env?.VITE_COLLEGE_NAME || "Campus Lost & Found").trim();
+  (campusEnv?.VITE_COLLEGE_NAME || "Campus Lost & Found").trim();
 
-const DEFAULT_COLLEGE_DOMAINS = ["college.edu", "yourcollege.edu"];
-
-/**
- * Returns configured college email domains from VITE_COLLEGE_EMAIL_DOMAIN,
- * falling back to standard demo college domains when unset.
- */
+// Mirrors the mandatory auth.users trigger in supabase/schema.sql.
 export function getAllowedCollegeDomains() {
-  const raw = (import.meta.env?.VITE_COLLEGE_EMAIL_DOMAIN || "").trim();
-  if (!raw) {
-    return DEFAULT_COLLEGE_DOMAINS;
-  }
-  const parsed = raw
-    .split(",")
-    .map((d) => d.trim().toLowerCase().replace(/^@/, ""))
-    .filter(Boolean);
-  return parsed.length > 0 ? parsed : DEFAULT_COLLEGE_DOMAINS;
+  return ["chitkara.edu.in"];
 }
 
-/**
- * Checks whether custom college domain(s) have been configured in .env.
- */
-export function isCollegeDomainConfigured() {
-  const raw = (import.meta.env?.VITE_COLLEGE_EMAIL_DOMAIN || "").trim().toLowerCase();
-  return Boolean(raw && raw !== "yourcollege.edu");
-}
-
-/**
- * Checks whether the provided email belongs to the allowed college email domain(s).
- */
 export function isCollegeEmail(email) {
   const cleanEmail = (email || "").trim().toLowerCase();
+  if (!isValidEmail(cleanEmail)) return false;
   const atIndex = cleanEmail.lastIndexOf("@");
   if (atIndex === -1) return false;
 
@@ -88,284 +68,15 @@ export function isCollegeEmail(email) {
 }
 
 // ============================================================
-// LocalStorage Keys & Safe JSON Helpers
-// ============================================================
-
-export const STORAGE_KEYS = {
-  USERS: "lf_portal_users",
-  CURRENT_USER_ID: "lf_portal_current_user_id",
-  ITEMS: "lf_portal_items",
-  PRIVATE_ITEM_DETAILS: "lf_portal_private_item_details",
-  MODERATION_REPORTS: "lf_portal_moderation_reports",
-  CONTACT_MESSAGES: "lf_portal_contact_messages",
-  INITIALIZED: "lf_portal_initialized",
-};
-
-function isQuotaError(err) {
-  if (!err) return false;
-  return (
-    err.name === "QuotaExceededError" ||
-    err.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
-    err.code === 22 ||
-    err.code === 1014
-  );
-}
-
-export function readStorage(key, fallback) {
+// Retire the two obsolete demo auth keys without reading or migrating any passwords.
+export function clearLegacyAuth() {
   try {
-    const raw = window.localStorage.getItem(key);
-    if (raw === null || raw === undefined || raw === "") {
-      return fallback;
-    }
-    const parsed = JSON.parse(raw);
-    return parsed ?? fallback;
+    window.localStorage.removeItem("lf_portal_users");
+    window.localStorage.removeItem("lf_portal_current_user_id");
   } catch {
-    return fallback;
+    // Storage may be blocked. Never fall back to local authentication.
   }
 }
-
-export function writeStorage(key, value) {
-  try {
-    const serialized = JSON.stringify(value);
-    window.localStorage.setItem(key, serialized);
-  } catch (err) {
-    if (isQuotaError(err)) {
-      throw new Error(
-        "Browser LocalStorage limit reached. Please delete older reports or upload smaller images."
-      );
-    }
-    throw new Error("Unable to save data to browser LocalStorage.");
-  }
-}
-
-export function removeStorage(key) {
-  try {
-    window.localStorage.removeItem(key);
-  } catch {
-    // Ignore storage removal errors
-  }
-}
-
-export function sanitizeUser(user) {
-  if (!user) return null;
-  const { password: _password, ...safeUser } = user;
-  return {
-    ...safeUser,
-    id: safeUser.uid || safeUser.id,
-    uid: safeUser.uid || safeUser.id,
-  };
-}
-
-/**
- * Seeds initial demo accounts and sample campus items ONLY on the very first run
- * when LocalStorage has not yet been initialized. Never overwrites existing data.
- */
-export function initializePortalStorage() {
-  if (typeof window === "undefined" || !window.localStorage) return;
-
-  const alreadyInit = window.localStorage.getItem(STORAGE_KEYS.INITIALIZED);
-  const existingUsers = readStorage(STORAGE_KEYS.USERS, null);
-  if (alreadyInit === "true" || Array.isArray(existingUsers)) {
-    return;
-  }
-
-  const primaryDomain = getAllowedCollegeDomains()[0] || "college.edu";
-  const now = new Date().toISOString();
-  const today = now.split("T")[0];
-
-  const adminUid = "usr_admin_demo";
-  const studentUid = "usr_student_demo";
-  const peerUid = "usr_peer_demo";
-
-  const seedUsers = [
-    {
-      uid: adminUid,
-      id: adminUid,
-      name: "Campus Staff Admin",
-      email: `admin@${primaryDomain}`,
-      password: "admin123",
-      studentId: "STAFF-001",
-      department: "Student Welfare & Admin",
-      year: "Faculty / Staff",
-      phone: "9876543210",
-      role: "admin",
-      suspended: false,
-      emailVerified: true,
-      reportCount: 1,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      uid: studentUid,
-      id: studentUid,
-      name: "Aarav Sharma",
-      email: `student@${primaryDomain}`,
-      password: "student123",
-      studentId: "2024CS105",
-      department: "Computer Science",
-      year: "2nd Year",
-      phone: "9876501234",
-      role: "student",
-      suspended: false,
-      emailVerified: true,
-      reportCount: 0,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      uid: peerUid,
-      id: peerUid,
-      name: "Priya Nair",
-      email: `priya@${primaryDomain}`,
-      password: "priya123",
-      studentId: "2023EC042",
-      department: "Electronics & Comm.",
-      year: "3rd Year",
-      phone: "9876511223",
-      role: "student",
-      suspended: false,
-      emailVerified: true,
-      reportCount: 2,
-      createdAt: now,
-      updatedAt: now,
-    },
-  ];
-
-  const seedItems = [
-    {
-      id: "item_seed_found_1",
-      type: "found",
-      ownerId: peerUid,
-      itemName: "Wireless Earbuds Charging Case",
-      category: "electronics",
-      location: "Central Library — 2nd floor reading table",
-      locationCode: "library",
-      date: today,
-      time: "14:30",
-      description: "White wireless earbuds charging case found near window seats.",
-      status: "Found",
-      flagged: false,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: "item_seed_lost_1",
-      type: "lost",
-      ownerId: peerUid,
-      itemName: "Black Leather Wallet",
-      category: "wallet",
-      location: "Canteen / Cafeteria — Outdoor seating bench",
-      locationCode: "cafeteria",
-      date: today,
-      time: "12:15",
-      description: "Slim black bifold wallet lost during lunch break.",
-      status: "Lost",
-      flagged: false,
-      createdAt: now,
-      updatedAt: now,
-    },
-  ];
-
-  const seedPrivateDetails = {
-    item_seed_found_1: {
-      ownerId: peerUid,
-      exactBrandModel: "Apple AirPods Pro (2nd Gen)",
-      serialNumber: "H4K9Q2",
-      identifyingMarks: "Small blue geometric sticker inside the lid",
-      privateDescription: "Case battery at 60%, handed over to library reception desk.",
-      privateImageUrl: "",
-      contactName: "Priya Nair",
-      contactEmail: `priya@${primaryDomain}`,
-      contactPhone: "9876511223",
-      updatedAt: now,
-    },
-    item_seed_lost_1: {
-      ownerId: peerUid,
-      exactBrandModel: "Woodland Black Bifold",
-      serialNumber: "",
-      identifyingMarks: "Contains metro card and a small library receipt",
-      privateDescription: "Scratch along the bottom-right corner.",
-      privateImageUrl: "",
-      contactName: "Priya Nair",
-      contactEmail: `priya@${primaryDomain}`,
-      contactPhone: "9876511223",
-      updatedAt: now,
-    },
-  };
-
-  writeStorage(STORAGE_KEYS.USERS, seedUsers);
-  writeStorage(STORAGE_KEYS.ITEMS, seedItems);
-  writeStorage(STORAGE_KEYS.PRIVATE_ITEM_DETAILS, seedPrivateDetails);
-  writeStorage(STORAGE_KEYS.MODERATION_REPORTS, []);
-  writeStorage(STORAGE_KEYS.CONTACT_MESSAGES, []);
-  window.localStorage.setItem(STORAGE_KEYS.INITIALIZED, "true");
-}
-
-export function getStoredUsers() {
-  return readStorage(STORAGE_KEYS.USERS, []);
-}
-
-export function saveStoredUsers(users) {
-  writeStorage(STORAGE_KEYS.USERS, users);
-}
-
-export function getCurrentUserId() {
-  try {
-    return window.localStorage.getItem(STORAGE_KEYS.CURRENT_USER_ID) || "";
-  } catch {
-    return "";
-  }
-}
-
-export function setCurrentUserId(uid) {
-  if (!uid) {
-    removeStorage(STORAGE_KEYS.CURRENT_USER_ID);
-    return;
-  }
-  try {
-    window.localStorage.setItem(STORAGE_KEYS.CURRENT_USER_ID, String(uid));
-  } catch (err) {
-    if (isQuotaError(err)) {
-      throw new Error("Browser LocalStorage limit reached.");
-    }
-  }
-}
-
-export function getStoredItems() {
-  return readStorage(STORAGE_KEYS.ITEMS, []);
-}
-
-export function saveStoredItems(items) {
-  writeStorage(STORAGE_KEYS.ITEMS, items);
-}
-
-export function getStoredPrivateItemDetailsMap() {
-  return readStorage(STORAGE_KEYS.PRIVATE_ITEM_DETAILS, {});
-}
-
-export function saveStoredPrivateItemDetailsMap(detailsMap) {
-  writeStorage(STORAGE_KEYS.PRIVATE_ITEM_DETAILS, detailsMap);
-}
-
-export function getStoredModerationReports() {
-  return readStorage(STORAGE_KEYS.MODERATION_REPORTS, []);
-}
-
-export function saveStoredModerationReports(reports) {
-  writeStorage(STORAGE_KEYS.MODERATION_REPORTS, reports);
-}
-
-export function getStoredContactMessages() {
-  return readStorage(STORAGE_KEYS.CONTACT_MESSAGES, []);
-}
-
-export function saveStoredContactMessages(messages) {
-  writeStorage(STORAGE_KEYS.CONTACT_MESSAGES, messages);
-}
-
-// ============================================================
-// Formatting & UI Helpers
-// ============================================================
 
 export function formatDate(dateStr) {
   if (!dateStr) return "Unknown Date";
@@ -417,8 +128,4 @@ export function getStatusBadgeClass(status) {
     default:
       return "";
   }
-}
-
-export function generateId(prefix = "id") {
-  return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
 }

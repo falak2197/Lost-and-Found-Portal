@@ -15,12 +15,10 @@ import {
 } from "../utils/storage";
 import { processImageFile } from "../utils/imageUtils";
 import { validateReportForm } from "../utils/validation";
-import { findSimilarItemsFromStorage } from "../utils/similarItems";
+import { useSimilarItems } from "../hooks/useSimilarItems";
+import LoadError from "./LoadError";
 import { identifyItemFromImageData } from "../utils/aiObjectRecognition";
-
-function getTodayDate() {
-  return new Date().toISOString().split("T")[0];
-}
+import { campusDate } from "../utils/campus";
 
 export default function ReportItemForm({ type = "lost" }) {
   const isFound = type === "found";
@@ -34,7 +32,7 @@ export default function ReportItemForm({ type = "lost" }) {
   const [locationCode, setLocationCode] = useState("");
   const [locationDetail, setLocationDetail] = useState("");
   const [description, setDescription] = useState("");
-  const [date, setDate] = useState(getTodayDate);
+  const [date, setDate] = useState(campusDate);
   const [time, setTime] = useState("");
 
   // Private verification & contact fields (NEVER published publicly)
@@ -42,7 +40,8 @@ export default function ReportItemForm({ type = "lost" }) {
   const [serialNumber, setSerialNumber] = useState("");
   const [identifyingMarks, setIdentifyingMarks] = useState("");
   const [privateDescription, setPrivateDescription] = useState("");
-  const [imageFile, setImageFile] = useState(null);
+  const imageRequest = useRef(0);
+  const [processingImage, setProcessingImage] = useState(false);
   const [imageData, setImageData] = useState("");
   const [contactName, setContactName] = useState(() => (user ? user.name || "" : ""));
   const [contactEmail, setContactEmail] = useState(() => (user ? user.email || "" : ""));
@@ -59,12 +58,7 @@ export default function ReportItemForm({ type = "lost" }) {
 
   // Similar Item Finder state
   const [searchOnFoundSubmit, setSearchOnFoundSubmit] = useState(false);
-  const [searchingSimilar, setSearchingSimilar] = useState(false);
-  const [similarResult, setSimilarResult] = useState({
-    hasSearched: false,
-    matches: [],
-    totalCandidatesAvailable: 0,
-  });
+  const { search, similarResult, searchingSimilar, itemsError } = useSimilarItems();
   const [selectedMatchItem, setSelectedMatchItem] = useState(null);
   const [modalMode, setModalMode] = useState("view");
 
@@ -98,6 +92,8 @@ export default function ReportItemForm({ type = "lost" }) {
 
   useEffect(() => {
     return () => {
+      imageRequest.current += 1;
+      recognitionRequestIdRef.current += 1;
       if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
       if (recognitionAbortRef.current) recognitionAbortRef.current.abort();
     };
@@ -134,33 +130,28 @@ export default function ReportItemForm({ type = "lost" }) {
     setErrorMsg("");
     setSuccessMsg("");
     resetAiState();
-    const file = e.target.files && e.target.files[0];
-
-    if (!file) {
-      setImageFile(null);
-      setImageData("");
-      return;
-    }
+    const file = e.target.files?.[0];
+    const request = ++imageRequest.current;
+    setImageData("");
+    setProcessingImage(Boolean(file));
+    if (!file) return;
 
     try {
-      const compressedBase64 = await processImageFile(file, 600, 600, 0.78);
-      setImageFile(file);
-      setImageData(compressedBase64);
+      const compressed = await processImageFile(file, 600, 600, 0.78);
+      if (request === imageRequest.current) setImageData(compressed);
     } catch (err) {
+      if (request !== imageRequest.current) return;
       showError(err.message);
-      setAiStatus("error");
-      setAiError(err.message);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-      setImageFile(null);
-      setImageData("");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    } finally {
+      if (request === imageRequest.current) setProcessingImage(false);
     }
   };
 
   const handleRemoveImage = () => {
+    imageRequest.current += 1;
+    setProcessingImage(false);
     resetAiState();
-    setImageFile(null);
     setImageData("");
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
@@ -239,16 +230,7 @@ export default function ReportItemForm({ type = "lost" }) {
       return null;
     }
 
-    setSearchingSimilar(true);
-    const targetType = isFound ? "lost" : "found";
-    const result = findSimilarItemsFromStorage(source, { targetType });
-    setSimilarResult({
-      hasSearched: true,
-      matches: result.matches,
-      totalCandidatesAvailable: result.totalCandidatesAvailable,
-    });
-    setSearchingSimilar(false);
-
+    search(source);
     setTimeout(() => {
       similarSectionRef.current?.scrollIntoView({
         behavior: "smooth",
@@ -256,7 +238,6 @@ export default function ReportItemForm({ type = "lost" }) {
       });
     }, 50);
 
-    return result;
   };
 
   const handleFindSimilarClick = () => {
@@ -267,12 +248,13 @@ export default function ReportItemForm({ type = "lost" }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (processingImage || submitting) return;
     setErrorMsg("");
     setSuccessMsg("");
 
     if (!isVerifiedStudent || !user?.uid) {
       showError(
-        "Verification required: Only verified college students can submit reports."
+        "Sign in to submit a report."
       );
       return;
     }
@@ -304,12 +286,6 @@ export default function ReportItemForm({ type = "lost" }) {
     setSubmitting(true);
 
     try {
-      let finalImageData = imageData;
-      const selectedFile = fileInputRef.current?.files?.[0] || imageFile;
-      if (selectedFile && !finalImageData) {
-        finalImageData = await processImageFile(selectedFile, 600, 600, 0.78);
-      }
-
       const createdItem = await addItemReport(type, {
         itemName,
         category,
@@ -322,57 +298,30 @@ export default function ReportItemForm({ type = "lost" }) {
         serialNumber,
         identifyingMarks,
         privateDescription,
-        imageFile: selectedFile || null,
-        imageData: finalImageData || "",
+        imageData,
         contactName,
         contactEmail,
         contactPhone,
       });
 
       const shouldSearchMatches = !isFound || searchOnFoundSubmit;
-      let matchSummary = null;
-      if (shouldSearchMatches) {
-        matchSummary = runSimilarSearch(createdItem);
-      }
-
-      showToast(
-        isFound
-          ? "✅ Found item report published securely!"
-          : "✅ Lost item report published securely!"
-      );
-
-      if (shouldSearchMatches && matchSummary) {
-        showSuccess(
-          isFound
-            ? `✅ Found item reported! ${
-                matchSummary.matches.length > 0
-                  ? `${matchSummary.matches.length} potential matching lost item(s) shown below.`
-                  : "No matching lost items found right now."
-              }`
-            : `✅ Lost item reported! ${
-                matchSummary.matches.length > 0
-                  ? `${matchSummary.matches.length} potential matching found item(s) shown below.`
-                  : "Searched active found items — no close matches found yet."
-              }`
-        );
-      } else {
-        showSuccess(
-          "✅ Found item reported! Public listing hides sensitive details. Redirecting to Found Items..."
-        );
-      }
+      if (shouldSearchMatches) runSimilarSearch(createdItem);
+      else search(null);
+      const message = isFound ? "Found item published." : "Lost item published.";
+      showToast(message);
+      showSuccess(shouldSearchMatches ? message + " Check potential matches below." : message + " Opening Found Items...");
 
       setItemName("");
       setCategory("");
       setLocationCode("");
       setLocationDetail("");
       setDescription("");
-      setDate(getTodayDate());
+      setDate(campusDate());
       setTime("");
       setExactBrandModel("");
       setSerialNumber("");
       setIdentifyingMarks("");
       setPrivateDescription("");
-      setImageFile(null);
       setImageData("");
       resetAiState();
       if (fileInputRef.current) {
@@ -403,7 +352,7 @@ export default function ReportItemForm({ type = "lost" }) {
               : "1. Public Lost Item Listing"}
           </h2>
           <p>
-            Shown to verified students on campus. Keep it generic (e.g.,{" "}
+            Shown to verified campus users. Keep it generic (e.g.,{" "}
             <strong>"Wireless Earbuds Case"</strong>) and avoid serial numbers or
             contact info here. Fields marked with <span>*</span> are required.
           </p>
@@ -500,8 +449,8 @@ export default function ReportItemForm({ type = "lost" }) {
           <div className="form-heading contact-heading">
             <h2>2. Private Ownership Verification Details</h2>
             <p>
-              🔒 Protected from public listings. Visible{" "}
-              <strong>only to you and authorized college admins</strong>.
+              🔒 Hidden on listing cards. Use{" "}
+              <strong>only the details needed for verification</strong>.
             </p>
           </div>
 
@@ -555,20 +504,20 @@ export default function ReportItemForm({ type = "lost" }) {
                 type="file"
                 id="item-image"
                 name="item-image"
+                disabled={submitting}
                 accept="image/*"
                 onChange={handleImageChange}
               />
               <p>
-                🔒 Uploaded photos are kept private for owner/admin verification
-                only (JPG, PNG, WEBP).
+                🔒 Private photos are visible to the owner and admins (JPG, PNG, WEBP).
               </p>
-              {imageData && (
+              {(processingImage || imageData) && (
                 <div className="image-preview-wrapper">
-                  <img
+                  {processingImage ? <span role="status">Processing photo...</span> : <img
                     className="image-preview"
                     src={imageData}
                     alt="Private verification preview"
-                  />
+                  />}
                   <button
                     type="button"
                     className="remove-image-btn"
@@ -592,7 +541,7 @@ export default function ReportItemForm({ type = "lost" }) {
                   type="button"
                   className="ai-identify-btn"
                   onClick={handleIdentifyWithAI}
-                  disabled={aiStatus === "loading"}
+                  disabled={processingImage || aiStatus === "loading"}
                 >
                   {aiStatus === "loading" ? "Analyzing image..." : "Identify Item with AI"}
                 </button>
@@ -646,7 +595,7 @@ export default function ReportItemForm({ type = "lost" }) {
                           <strong className="ai-prediction-value">
                             {aiResult.predictedName}
                             <span className="ai-confidence-pill">
-                              {aiResult.confidence}% match
+                              {aiResult.confidence}% confidence
                             </span>
                           </strong>
                         </div>
@@ -705,7 +654,7 @@ export default function ReportItemForm({ type = "lost" }) {
             <h2>3. Private Contact Information</h2>
             <p>
               🔒 Never shown publicly. Visible{" "}
-              <strong>only to you and authorized college admins</strong>.
+              <strong>only to you and campus admins</strong>.
             </p>
           </div>
 
@@ -768,7 +717,7 @@ export default function ReportItemForm({ type = "lost" }) {
               <p>
                 {isFound
                   ? "Optionally compare these details with active lost reports before submitting."
-                  : "Compare your entered item details against existing found items in LocalStorage before submitting."}
+                  : "Compare your entered item details against existing found items on campus before submitting."}
               </p>
             </div>
             <button
@@ -788,9 +737,9 @@ export default function ReportItemForm({ type = "lost" }) {
             >
               Cancel
             </Link>
-            <button type="submit" className="submit-btn" disabled={submitting}>
+            <button type="submit" className="submit-btn" disabled={submitting || processingImage}>
               {submitting
-                ? "Submitting Securely..."
+                ? "Publishing..."
                 : isFound
                 ? "Submit Found Item"
                 : "Submit Lost Report"}
@@ -800,6 +749,7 @@ export default function ReportItemForm({ type = "lost" }) {
       </div>
 
       <div ref={similarSectionRef}>
+        {itemsError && <LoadError />}
         <SimilarItemsSection
           matches={similarResult.matches}
           totalCandidatesAvailable={similarResult.totalCandidatesAvailable}

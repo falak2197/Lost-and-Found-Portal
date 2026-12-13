@@ -1,5 +1,6 @@
-import { useState, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import LoadError from "../components/LoadError";
+import { Link, Outlet, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import FilterSection from "../components/FilterSection";
@@ -9,38 +10,25 @@ import LoadingSpinner from "../components/LoadingSpinner";
 import { useItems } from "../context/ItemContext";
 import { useAuth } from "../context/AuthContext";
 import { LOST_LOCATION_OPTIONS } from "../utils/storage";
-import { filterItems } from "../utils/filterItems";
+import { useListingFilters } from "../hooks/useListingFilters";
 import "../styles/items.css";
 
 export default function LostItems() {
   const {
     lostItems,
     loadingLost,
+    itemsError,
+    loadItems,
     deleteItem,
     markItemResolved,
     showToast,
   } = useItems();
   const { isItemOwner, isAdmin } = useAuth();
 
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
-  const [location, setLocation] = useState("");
-  const [date, setDate] = useState("");
-
+  const navigate = useNavigate();
+  const { filteredItems, controls } = useListingFilters(lostItems);
   const [selectedItem, setSelectedItem] = useState(null);
   const [modalMode, setModalMode] = useState("view");
-
-  const filteredItems = useMemo(
-    () =>
-      filterItems(lostItems, {
-        search,
-        category,
-        location,
-        date,
-        includeResolved: false,
-      }),
-    [lostItems, search, category, location, date]
-  );
 
   const openModal = (item, mode) => {
     if (mode === "delete" && !isItemOwner(item) && !isAdmin) {
@@ -68,28 +56,21 @@ export default function LostItems() {
   return (
     <div className="items-page">
       <Navbar />
+      <main id="content" tabIndex={-1}>
 
       <section className="page-hero">
         <div className="page-hero-content">
           <h1>Campus Lost Items</h1>
           <p>
-            Browse active lost belongings reported by verified students. Sensitive
-            details stay protected until ownership is verified.
+            Browse active lost belongings reported by campus users. Listing cards omit contact details.
           </p>
         </div>
       </section>
 
       <FilterSection
-        search={search}
-        onSearchChange={setSearch}
-        category={category}
-        onCategoryChange={setCategory}
-        location={location}
-        onLocationChange={setLocation}
-        date={date}
-        onDateChange={setDate}
+        {...controls}
         locationOptions={LOST_LOCATION_OPTIONS}
-        onSearchClick={() => {}}
+        onSearchClick={loadItems}
       />
 
       <section className="items-section">
@@ -107,7 +88,7 @@ export default function LostItems() {
 
         {loadingLost ? (
           <LoadingSpinner message="Loading campus lost items..." />
-        ) : filteredItems.length === 0 ? (
+        ) : itemsError ? <LoadError /> : filteredItems.length === 0 ? (
           <div className="no-results">
             <h3>No active lost items found</h3>
             <p>
@@ -123,7 +104,7 @@ export default function LostItems() {
                 item={item}
                 type="lost"
                 isOwner={isItemOwner(item)}
-                onViewDetails={(it) => openModal(it, "view")}
+                onViewDetails={(it) => navigate(it.id)}
                 onMarkResolved={handleMarkResolved}
                 onDelete={(it) => openModal(it, "delete")}
               />
@@ -132,6 +113,7 @@ export default function LostItems() {
         )}
       </section>
 
+      <Outlet />
       <ItemDetailsModal
         item={selectedItem}
         type="lost"
@@ -145,7 +127,7 @@ export default function LostItems() {
       <section className="cta">
         <h2>Can't Find Your Item?</h2>
         <p>
-          Report your lost belonging and let verified campus peers help you
+          Report your lost belonging and let campus peers help you
           recover it safely.
         </p>
         <Link to="/report-lost" className="primary-btn">
@@ -153,6 +135,7 @@ export default function LostItems() {
         </Link>
       </section>
 
+      </main>
       <Footer />
     </div>
   );

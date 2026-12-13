@@ -12,13 +12,14 @@ export default function Home() {
   return (
     <div className="home-page">
       <Navbar />
+      <main id="content" tabIndex={-1}>
 
       <section className="hero">
         <div className="hero-text">
-          <span className="campus-pill">🎓 {COLLEGE_NAME} — Verified Campus Only</span>
+          <span className="campus-pill">🎓 {COLLEGE_NAME} — Campus Accounts</span>
           <h1>Lost Something Important on Campus?</h1>
           <p>
-            A secure, college-exclusive Lost &amp; Found Portal. Report lost or
+            A campus Lost &amp; Found Portal. Report lost or
             found belongings privately, verify ownership safely, and recover what
             matters most.
           </p>
@@ -47,14 +48,14 @@ export default function Home() {
         <Link to="/report-found" className="card card-link">
           <h3>✅ Report Found</h3>
           <p>
-            Found an item? Log it securely without exposing identifying details
+            Found an item? Log it without exposing identifying details
             or personal phone numbers.
           </p>
         </Link>
         <Link to="/lost-items" className="card card-link">
           <h3>🔍 Browse &amp; Match</h3>
           <p>
-            Verified students can browse active listings and use the Similar
+            Signed-in users can browse active listings and use the Similar
             Item Finder to spot potential matches.
           </p>
         </Link>
@@ -65,7 +66,7 @@ export default function Home() {
         <div className="steps">
           <div className="step">
             <h3>1</h3>
-            <p>Sign up with your official college email ID.</p>
+            <p>Sign up with your college email and confirm it.</p>
           </div>
           <div className="step">
             <h3>2</h3>
@@ -86,14 +87,13 @@ export default function Home() {
 
       <section className="actions">
         <div className="card">
-          <h3>🔒 College-Exclusive</h3>
+          <h3>🔒 Campus Access</h3>
           <p>
-            Protected by campus email validation and role-based access controls for
-            verified campus students only.
+            Supabase verifies your college email. Campus reports are shared. Proof photos are private.
           </p>
         </div>
         <div className="card">
-          <h3>🛡️ Zero Public Leaks</h3>
+          <h3>🛡️ Listing Privacy</h3>
           <p>
             Exact brands, serial numbers, photos, and contact info are hidden
             from public listings.
@@ -113,7 +113,7 @@ export default function Home() {
           <>
             <h2>Welcome, {user.name}!</h2>
             <p>
-              Your college email is verified. Manage your reports, browse active
+              Your email is confirmed. Manage your reports, browse active
               listings, or find similar items.
             </p>
             <div className="hero-buttons" style={{ justifyContent: "center" }}>
@@ -127,9 +127,9 @@ export default function Home() {
           </>
         ) : (
           <>
-            <h2>Verify Your College Email to Access the Portal</h2>
+            <h2>Sign In to the Campus Portal</h2>
             <p>
-              Sign up with your official student email ID to browse campus
+              Sign up with your college email to browse campus
               listings, report items, and find matches.
             </p>
             <Link to="/signup" className="primary-btn">
@@ -139,6 +139,7 @@ export default function Home() {
         )}
       </section>
 
+      </main>
       <Footer />
     </div>
   );

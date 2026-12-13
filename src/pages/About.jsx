@@ -7,13 +7,13 @@ export default function About() {
   return (
     <div className="about-page">
       <Navbar />
+      <main id="content" tabIndex={-1}>
 
       <section className="about-hero">
         <div className="about-hero-content">
           <h1>About Campus LostFound</h1>
           <p>
-            A verified, college-exclusive platform built to protect item
-            privacy while helping students reunite with lost belongings.
+            A campus portal that separates listing and contact details while helping students reunite with lost belongings.
           </p>
         </div>
       </section>
@@ -28,9 +28,7 @@ export default function About() {
               easy.
             </p>
             <p>
-              LostFound restricts access strictly to verified college students
-              using their official college email ID and separates every item
-              into public safe details and private verification details.
+              Supabase verifies college accounts. Signed-in campus users can browse shared reports.
             </p>
             <p>
               Our Similar Item Finder compares lost and found reports locally
@@ -43,8 +41,7 @@ export default function About() {
             <h3>Protected Verification Details</h3>
             <p>
               Private serial numbers, scratches, and photos are stored
-              separately from public listings and visible only to the reporter
-              and campus admins.
+              separately from public listings and displayed to owners and admins through the portal.
             </p>
           </div>
         </div>
@@ -53,15 +50,14 @@ export default function About() {
       <section className="how-section">
         <h2>How LostFound Works</h2>
         <p className="section-subtitle">
-          Four secure steps from reporting an item to safe campus return.
+          Four steps from reporting an item to safe campus return.
         </p>
         <div className="how-cards">
           <div className="how-card">
             <div className="step-number">1</div>
             <h3>Verify College Email</h3>
             <p>
-              Sign up with your official college email ID and confirm the
-              verification link sent to your inbox.
+              Register with your college email and follow the confirmation link in your inbox.
             </p>
           </div>
           <div className="how-card">
@@ -97,7 +93,7 @@ export default function About() {
           <div className="why-card">
             <h3>🎓 College Email Gate</h3>
             <p>
-              Only verified accounts matching the configured college email domain
+              Only confirmed accounts matching the configured college email domain
               can read or submit campus listings.
             </p>
           </div>
@@ -121,7 +117,7 @@ export default function About() {
       <section className="cta">
         <h2>Ready to Get Started?</h2>
         <p>
-          Report a lost item, report something you found, or browse verified
+          Report a lost item, report something you found, or browse local
           campus listings.
         </p>
         <div className="cta-buttons">
@@ -134,6 +130,7 @@ export default function About() {
         </div>
       </section>
 
+      </main>
       <Footer />
     </div>
   );

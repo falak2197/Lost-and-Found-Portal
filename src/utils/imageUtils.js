@@ -1,6 +1,6 @@
 /**
  * Reads an uploaded image file asynchronously using FileReader and an HTML5 canvas
- * to compress and resize it so large images fit cleanly in localStorage.
+ * to compress and resize it before uploading them to private storage.
  *
  * @param {File} file
  * @param {number} [maxWidth=600]
@@ -52,14 +52,18 @@ export function processImageFile(file, maxWidth = 600, maxHeight = 600, quality 
           }
         }
 
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, w, h);
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
 
-        const compressedUrl = canvas.toDataURL("image/jpeg", quality || 0.82);
-        resolve(compressedUrl);
+          const compressedUrl = canvas.toDataURL("image/jpeg", quality || 0.82);
+          resolve(compressedUrl);
+        } catch {
+          reject(new Error("Unable to process this image. Please try another file."));
+        }
       };
 
       img.onerror = () => {

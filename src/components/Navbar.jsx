@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useItems } from "../context/ItemContext";
@@ -9,11 +9,17 @@ export default function Navbar() {
   const { showToast } = useItems();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const menuButton = useRef(null);
   const handleToggle = () => setMenuOpen((prev) => !prev);
   const closeMenu = () => setMenuOpen(false);
 
   const handleLogout = async () => {
-    await logout();
+    try {
+      await logout();
+    } catch {
+      showToast("Logout failed. Please retry.", "error");
+      return;
+    }
     closeMenu();
     showToast("You have logged out successfully.");
     navigate("/");
@@ -21,7 +27,13 @@ export default function Navbar() {
 
   return (
     <header>
-      <nav className="navbar">
+      <a href="#content" className="skip-link">Skip to content</a>
+      <nav className="navbar" aria-label="Main" onKeyDown={event => {
+        if (menuOpen && event.key === "Escape") {
+          closeMenu();
+          menuButton.current.focus();
+        }
+      }}>
         <Link to="/" className="logo" onClick={closeMenu}>
           Lost<span>Found</span>
         </Link>
@@ -29,6 +41,8 @@ export default function Navbar() {
         <button
           type="button"
           className={`hamburger ${menuOpen ? "open" : ""}`}
+          ref={menuButton}
+          aria-controls="main-links account-links"
           aria-label="Toggle navigation"
           aria-expanded={menuOpen}
           onClick={handleToggle}
@@ -38,7 +52,7 @@ export default function Navbar() {
           <span></span>
         </button>
 
-        <ul className={`nav-links ${menuOpen ? "open" : ""}`}>
+        <ul id="main-links" className={`nav-links ${menuOpen ? "open" : ""}`}>
           <li>
             <NavLink to="/" end onClick={closeMenu}>
               Home
@@ -73,7 +87,7 @@ export default function Navbar() {
           </li>
         </ul>
 
-        <div className={`buttons ${menuOpen ? "mobile-open" : "mobile-hidden"}`}>
+        <div id="account-links" className={`buttons ${menuOpen ? "mobile-open" : "mobile-hidden"}`}>
           {isVerifiedStudent && user ? (
             <>
               <Link
@@ -90,7 +104,7 @@ export default function Navbar() {
                     isAdmin ? "admin-role-badge" : ""
                   }`}
                 >
-                  {isAdmin ? "🛡️ Staff Admin" : "✓ Verified"}
+                  {isAdmin ? "🛡️ Campus Admin" : "✓ Verified"}
                 </span>
               </Link>
               <button

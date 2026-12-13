@@ -41,7 +41,7 @@ export default function SimilarItemsSection({
           <h3>Similar Items Found</h3>
           <p>
             {loading
-              ? `Searching active ${targetLabel} items in LocalStorage...`
+              ? `Searching active ${targetLabel} items on campus...`
               : matches.length > 0
               ? `Showing ${matches.length} potential ${targetLabel} item ${
                   matches.length === 1 ? "match" : "matches"
@@ -79,15 +79,14 @@ export default function SimilarItemsSection({
           {matches.map(({ item, matchScore }) => {
             const categoryLabel = getCategoryLabel(item.category);
             const dateLabel = formatDate(item.date);
-            const rawImage = item.imageUrl || item.imageData || item.image || "";
-            const imgSrc = rawImage || placeholderImg;
 
             return (
               <article key={item.id} className="similar-item-card">
                 <div className="similar-item-image">
                   <img
-                    src={imgSrc}
-                    alt={item.itemName || categoryLabel}
+                    src={placeholderImg}
+                    loading="lazy"
+                    alt=""
                     onError={(e) => {
                       if (e.currentTarget.src !== placeholderImg) {
                         e.currentTarget.src = placeholderImg;
