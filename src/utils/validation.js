@@ -1,35 +1,14 @@
 import { campusDate, isValidEmail } from "./campus.js";
 
-import {
-  getAllowedCollegeDomains,
-  isCollegeEmail,
-} from "./storage.js";
-
 export function isValidPhone(phone) {
   const value = String(phone || "").trim();
   return /^\+?[\d ()-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, ""));
 }
 
-export function validateCollegeEmailInput(email) {
+export function validateEmailInput(email) {
   const cleanEmail = (email || "").trim().toLowerCase();
   if (!isValidEmail(cleanEmail)) {
-    return { valid: false, error: "Please enter a valid college email address." };
-  }
-
-  const allowed = getAllowedCollegeDomains();
-  if (allowed.length === 0) {
-    return {
-      valid: false,
-      error: "No allowed college email domains are configured.",
-    };
-  }
-
-  if (!isCollegeEmail(cleanEmail)) {
-    const domainHint = allowed.map((d) => `@${d}`).join(" or ");
-    return {
-      valid: false,
-      error: `Only official college email addresses (${domainHint}) are allowed.`,
-    };
+    return { valid: false, error: "Please enter a valid email address." };
   }
 
   return { valid: true, error: "" };
@@ -106,8 +85,8 @@ export function validateReportForm(fields, type = "lost") {
   if (!contactName) {
     return { valid: false, error: "Please enter your full name.", field: "contactName" };
   }
-  if (!isCollegeEmail(contactEmail)) {
-    return { valid: false, error: "Please enter a valid college email address.", field: "contactEmail" };
+  if (!isValidEmail(contactEmail)) {
+    return { valid: false, error: "Please enter a valid email address.", field: "contactEmail" };
   }
   if (!isValidPhone(contactPhone)) {
     return {
@@ -121,7 +100,7 @@ export function validateReportForm(fields, type = "lost") {
 }
 
 export function validateLoginForm({ email, password }) {
-  const emailCheck = validateCollegeEmailInput(email);
+  const emailCheck = validateEmailInput(email);
   if (!emailCheck.valid) {
     return { valid: false, error: emailCheck.error, field: "email" };
   }
@@ -146,7 +125,7 @@ export function validateSignupForm({
     return { valid: false, error: "Please enter your full name.", field: "name" };
   }
 
-  const emailCheck = validateCollegeEmailInput(email);
+  const emailCheck = validateEmailInput(email);
   if (!emailCheck.valid) {
     return { valid: false, error: emailCheck.error, field: "email" };
   }
@@ -154,7 +133,7 @@ export function validateSignupForm({
   if (!(studentId || "").trim()) {
     return {
       valid: false,
-      error: "Please enter your College Student ID / Roll Number.",
+      error: "Please enter your Student ID / Roll Number.",
       field: "studentId",
     };
   }

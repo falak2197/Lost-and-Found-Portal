@@ -14,7 +14,13 @@ The [course handout](docs/CHO_FEE-2_25CSE0203.pdf) sections 6, 11–13 and the [
 | Individual technical viva and contribution | 5 | Each member should identify their own actual commits, trace one feature through its components and service, and explain one failure, fix and test. Be ready to distinguish React guards from database authorization. Commit counts alone cannot establish contribution. |
 | Presentation | 5 | Explain the campus problem, objectives, stack and tradeoffs for understanding and communication (2). Give a structured working demonstration (2). Keep the delivery concise and answer questions professionally (1). |
 
-## Evidence from Phase 4
+## General email update
+
+The academic context remains Chitkara University FEE-II. Portal access now accepts valid personal and institutional addresses. Supabase confirms inbox access only. The application does not verify university affiliation. All campuses share listings. Staff permissions come from the protected profile role.
+
+The updated suite passed 60 tests in 8 suites and the production build passed. See src/utils/campus.js, src/utils/validation.js, src/context/AuthContext.jsx, src/services/profiles.js and tests/auth.test.jsx. An isolated PostgreSQL migration check preserved an existing account and exercised Gmail, Chitkara and another institutional domain, invalid input, confirmation, student defaults and role restrictions. Hosted migration and live email delivery are pending.
+
+## Historical evidence from Phase 4
 
 - **Automated** — npm test and npm run coverage each passed 53 tests in 8 suites. Coverage across src JavaScript and JSX was 56.04% statements, 50.76% branches, 53.86% functions and 56.30% lines. Network tests use fixtures. See tests/discovery.test.js, tests/validation.test.js, tests/ReportItemForm.test.jsx and tests/Contact.test.jsx in addition to the suites above.
 - **Production build** — npm run build passed. The entry JS is about 193 kB minified. Supabase is a separate 232 kB chunk. The largest JS chunk is deferred TensorFlow core at about 485 kB. The 500 kB warning threshold was retained. Initial JS includes more than the entry file. The existing hero JPEG is still about 2.69 MB.
@@ -25,9 +31,9 @@ The [course handout](docs/CHO_FEE-2_25CSE0203.pdf) sections 6, 11–13 and the [
 
 ## Remaining manual checks with authorized accounts
 
-Use fictional belongings, no sensitive proof, and separate browser profiles for two confirmed college accounts. Use staff controls only with an authorized staff account.
+Use fictional belongings, no sensitive proof, and separate browser profiles for two confirmed accounts from different domains. Use staff controls only with an authorized staff account.
 
-- [ ] Register and confirm an @chitkara.edu.in address. Check login, reload, profile update, logout, protected redirect and password recovery. Verify SMTP delivery and callback URLs.
+- [ ] After applying [the email migration](supabase/allow_general_email.sql), register and confirm a Gmail account and an institutional account. Verify both start as students. Check login, reload, profile update, logout, protected redirect and password recovery. Verify SMTP delivery and callback URLs.
 - [ ] Student A submits a report with a sample photo. Student B refreshes, finds it and sees only the public fields. Confirm B cannot open the editor, private proof or admin tools.
 - [ ] B submits a corresponding opposite-type report. Compare suggestions. A edits the original, refreshes and checks the photo. Resolve it and confirm it moves to history. Delete the test report and confirm removal in both sessions.
 - [ ] Submit a flag and helpdesk message. Staff confirm receipt, review the flag and verify authorized access. Avoid suspending real accounts during a demonstration.

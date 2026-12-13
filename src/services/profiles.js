@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import { isCollegeEmail } from "../utils/storage";
+import { isValidEmail } from "../utils/campus";
 
 const columns = "id,email,name,phone,student_id,department,year,role,suspended,created_at";
 
@@ -21,8 +21,8 @@ export async function loadProfile(expectedId) {
   const { data, error } = await supabase.auth.getUser();
   const identity = data?.user;
   if (error || !identity || identity.id !== expectedId || !identity.email_confirmed_at ||
-      !isCollegeEmail(identity.email)) {
-    throw new Error("Confirm your college email and sign in again.");
+      !isValidEmail(identity.email)) {
+    throw new Error("Confirm your email and sign in again.");
   }
   const { data: row, error: dbError } = await supabase.from("profiles")
     .select(columns).eq("id", expectedId).maybeSingle();

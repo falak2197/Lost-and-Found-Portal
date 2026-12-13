@@ -6,7 +6,7 @@ revoke all on schema portal_private from public, anon, authenticated;
 
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
-  email text not null unique check (email ~ '^[^@[:space:]]+@chitkara[.]edu[.]in$'),
+  email text not null unique check (email ~* '^[a-z0-9_!#$%&''*+/=?^`{|}~-]+([.][a-z0-9_!#$%&''*+/=?^`{|}~-]+)*@[a-z0-9]([a-z0-9-]*[a-z0-9])?([.][a-z0-9]([a-z0-9-]*[a-z0-9])?)*[.][a-z]{2,}$'),
   name text not null check (length(trim(name)) between 1 and 120),
   student_id text not null default '' check (length(student_id) <= 64),
   department text not null default '' check (length(department) <= 120),
@@ -18,13 +18,13 @@ create table public.profiles (
   created_at timestamptz not null default now()
 );
 
--- Reject outside accounts even when calling Auth directly. Campus identities are fixed.
+-- Allow personal and institutional addresses while keeping account emails fixed.
 create function portal_private.enforce_domain() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if new.email is null or lower(new.email) !~ '^[^@[:space:]]+@chitkara[.]edu[.]in$'
+  if new.email is null or lower(new.email) !~ '^[a-z0-9_!#$%&''*+/=?^`{|}~-]+([.][a-z0-9_!#$%&''*+/=?^`{|}~-]+)*@[a-z0-9]([a-z0-9-]*[a-z0-9])?([.][a-z0-9]([a-z0-9-]*[a-z0-9])?)*[.][a-z]{2,}$'
      or (tg_op = 'UPDATE' and lower(new.email) is distinct from lower(old.email)) then
-    raise exception 'A fixed Chitkara campus email is required';
+    raise exception 'A valid, fixed account email is required';
   end if;
   return new;
 end $$;
@@ -97,7 +97,7 @@ create table public.item_private_details (
   item_id uuid primary key references public.items(id) on delete cascade,
   exact_brand_model text, serial_number text, identifying_marks text, private_description text,
   contact_name text not null check (length(trim(contact_name)) between 1 and 120),
-  contact_email text not null check (contact_email ~* '^[^@[:space:]]+@chitkara[.]edu[.]in$'),
+  contact_email text not null check (contact_email ~* '^[a-z0-9_!#$%&''*+/=?^`{|}~-]+([.][a-z0-9_!#$%&''*+/=?^`{|}~-]+)*@[a-z0-9]([a-z0-9-]*[a-z0-9])?([.][a-z0-9]([a-z0-9-]*[a-z0-9])?)*[.][a-z]{2,}$'),
   contact_phone text not null check (contact_phone ~ '^[+]?[0-9 ()-]+$' and
     length(regexp_replace(contact_phone,'[^0-9]','','g')) between 7 and 15),
   check (coalesce(nullif(trim(exact_brand_model),''),nullif(trim(identifying_marks),'')) is not null)

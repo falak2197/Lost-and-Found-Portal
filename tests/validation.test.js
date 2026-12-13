@@ -20,7 +20,7 @@ test("reports use Kolkata midnight and reject tomorrow and impossible dates", ()
   }
 });
 
-test.each(["a@outside.org", "a@@chitkara.edu.in", "a b@chitkara.edu.in", ".a@chitkara.edu.in"])(
+test.each(["a@outside", "a@@chitkara.edu.in", "a b@chitkara.edu.in", ".a@chitkara.edu.in"])(
   "rejects invalid report email %s", contactEmail => {
     expect(validateReportForm({ ...report, contactEmail }).field).toBe("contactEmail");
   }
@@ -36,3 +36,9 @@ test.each(["123456", "call12345678", "1234567890123456"])("rejects phone %s", co
   expect(isValidPhone(contactPhone)).toBe(false);
   expect(validateReportForm({ ...report, contactPhone }).field).toBe("contactPhone");
 });
+
+test.each(["student@gmail.com", "name@faculty.example.edu", "name+tag@personal.org"])(
+  "allows report contacts from %s", contactEmail => {
+    expect(validateReportForm({ ...report, contactEmail }).valid).toBe(true);
+  }
+);

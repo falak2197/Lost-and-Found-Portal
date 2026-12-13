@@ -1,13 +1,15 @@
 ﻿import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { supabase } from "../services/supabase";
 import { editableFields, loadProfile, saveProfile } from "../services/profiles";
-import { clearLegacyAuth, isCollegeEmail } from "../utils/storage";
+import { isValidEmail } from "../utils/campus";
+import { clearLegacyAuth } from "../utils/storage";
 
 const AuthContext = createContext(null);
 
-function collegeEmail(email) {
-  if (!isCollegeEmail(email)) throw new Error("Enter your @chitkara.edu.in email address.");
-  return email.trim().toLowerCase();
+function normalizeEmail(email) {
+  const address = (email || "").trim().toLowerCase();
+  if (!isValidEmail(address)) throw new Error("Enter a valid email address.");
+  return address;
 }
 
 export function AuthProvider({ children }) {
@@ -47,7 +49,7 @@ export function AuthProvider({ children }) {
 
   const register = useCallback(async ({ email, password, ...fields }) => {
     const { error } = await supabase.auth.signUp({
-      email: collegeEmail(email), password,
+      email: normalizeEmail(email), password,
       options: { data: editableFields(fields), emailRedirectTo: window.location.origin + "/login" },
     });
     if (error) throw error;
@@ -56,7 +58,7 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (email, password) => {
     setAuthError("");
     const { error } = await supabase.auth.signInWithPassword({
-      email: collegeEmail(email), password,
+      email: normalizeEmail(email), password,
     });
     if (error) throw error;
   }, []);
@@ -69,7 +71,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const resetPassword = useCallback(async email => {
-    const { error } = await supabase.auth.resetPasswordForEmail(collegeEmail(email), {
+    const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email), {
       redirectTo: window.location.origin + "/reset-password",
     });
     if (error) throw error;

@@ -19,7 +19,7 @@ function open(path, uid = "owner") {
 
 test("deep link to a protected edit page redirects signed-out visitors", async () => {
   open("/lost-items/one/edit", null);
-  expect(await screen.findByText("College Portal Login")).toBeInTheDocument();
+  expect(await screen.findByText("Campus Portal Login")).toBeInTheDocument();
   expect(items.listItems).not.toHaveBeenCalled();
 });
 

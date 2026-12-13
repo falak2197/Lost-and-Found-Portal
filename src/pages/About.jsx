@@ -21,14 +21,14 @@ export default function About() {
       <section className="about-section">
         <div className="about-content">
           <div className="about-text">
-            <h2>Why Campus-Exclusive &amp; Privacy-First?</h2>
+            <h2>How does the portal protect your privacy?</h2>
             <p>
               Traditional lost &amp; found boards publicly reveal exact brands,
               serial numbers, photos, and phone numbers — making misuse and spam
               easy.
             </p>
             <p>
-              Supabase verifies college accounts. Signed-in campus users can browse shared reports.
+              People from any campus can join. Email confirmation proves access to an inbox, not university affiliation.
             </p>
             <p>
               Our Similar Item Finder compares lost and found reports locally
@@ -55,9 +55,9 @@ export default function About() {
         <div className="how-cards">
           <div className="how-card">
             <div className="step-number">1</div>
-            <h3>Verify College Email</h3>
+            <h3>Confirm Your Email</h3>
             <p>
-              Register with your college email and follow the confirmation link in your inbox.
+              Register with your email and follow the confirmation link in your inbox.
             </p>
           </div>
           <div className="how-card">
@@ -91,10 +91,9 @@ export default function About() {
         <h2>Security Built In</h2>
         <div className="why-cards">
           <div className="why-card">
-            <h3>🎓 College Email Gate</h3>
+            <h3>🎓 Email Confirmation</h3>
             <p>
-              Only confirmed accounts matching the configured college email domain
-              can read or submit campus listings.
+              Sign in with a confirmed email to browse and submit reports across campuses.
             </p>
           </div>
           <div className="why-card">
@@ -107,7 +106,7 @@ export default function About() {
           <div className="why-card">
             <h3>🏛️ Admin Moderation</h3>
             <p>
-              College staff can review suspicious listings, verify disputes, and
+              Portal admins can review suspicious listings, verify disputes, and
               manage resolved reports.
             </p>
           </div>

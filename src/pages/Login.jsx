@@ -4,7 +4,6 @@ import FormInput from "../components/FormInput";
 import SuccessMessage from "../components/SuccessMessage";
 import ErrorMessage from "../components/ErrorMessage";
 import { useAuth } from "../context/AuthContext";
-import { getAllowedCollegeDomains } from "../utils/storage";
 import { validateLoginForm } from "../utils/validation";
 import "../styles/auth.css";
 
@@ -27,12 +26,6 @@ export default function Login() {
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
 
-  const allowedDomains = getAllowedCollegeDomains();
-  const domainText =
-    allowedDomains.length > 0
-      ? allowedDomains.map((d) => `@${d}`).join(" / ")
-      : "@chitkara.edu.in";
-
   const redirectTo = location.state?.from || "/";
 
   useEffect(() => {
@@ -46,7 +39,7 @@ export default function Login() {
     setSuccessMsg("");
     setErrorMsg("");
     if (!email.trim()) {
-      setErrorMsg("Enter your college email address above first, then click Forgot Password.");
+      setErrorMsg("Enter your email address above first, then click Forgot Password.");
       emailRef.current?.focus();
       return;
     }
@@ -88,9 +81,9 @@ export default function Login() {
           <Link to="/" className="card-logo">
             Lost<span>Found</span>
           </Link>
-          <h2>College Portal Login</h2>
+          <h2>Campus Portal Login</h2>
           <p className="subtitle">
-            Sign in with your confirmed college email ({domainText}).
+            Sign in with your confirmed email address.
           </p>
 
           <form onSubmit={handleSubmit} noValidate>
@@ -101,13 +94,13 @@ export default function Login() {
               ref={emailRef}
               id="email"
               autoComplete="username"
-              label="College Email Address"
+              label="Email Address"
               type="email"
               required
               wrapperClassName="input-box"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={`Enter your college email (${domainText})`}
+              placeholder="name@example.com"
             />
 
             <FormInput
@@ -144,7 +137,7 @@ export default function Login() {
           </form>
 
           <p className="signup-link">
-            New to campus portal? <Link to="/signup">Register with College Email</Link>
+            New to campus portal? <Link to="/signup">Create an Account</Link>
           </p>
         </div>
       </div>

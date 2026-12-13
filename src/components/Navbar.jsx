@@ -104,7 +104,7 @@ export default function Navbar() {
                     isAdmin ? "admin-role-badge" : ""
                   }`}
                 >
-                  {isAdmin ? "🛡️ Campus Admin" : "✓ Verified"}
+                  {isAdmin ? "🛡️ Campus Admin" : "✓ Email confirmed"}
                 </span>
               </Link>
               <button

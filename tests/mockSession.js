@@ -1,7 +1,7 @@
 import { supabase } from "../src/services/supabase";
 
 export function mockSession(id, overrides = {}, confirmed = true) {
-  const email = "student@chitkara.edu.in";
+  const email = "student@gmail.com";
   const identity = { id, email, email_confirmed_at: confirmed ? "2026-01-01" : null,
     user_metadata: { role: "admin" } };
   const row = { id, email, role: "student", suspended: false, name: "Student", ...overrides };

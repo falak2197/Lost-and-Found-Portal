@@ -4,7 +4,6 @@ import FormInput from "../components/FormInput";
 import SuccessMessage from "../components/SuccessMessage";
 import ErrorMessage from "../components/ErrorMessage";
 import { useAuth } from "../context/AuthContext";
-import { getAllowedCollegeDomains } from "../utils/storage";
 import { validateSignupForm } from "../utils/validation";
 import "../styles/auth.css";
 
@@ -14,7 +13,7 @@ const YEAR_OPTIONS = [
   { value: "3rd Year", label: "3rd Year" },
   { value: "4th Year", label: "4th Year" },
   { value: "Postgraduate", label: "Postgraduate / Masters" },
-  { value: "Faculty / Staff", label: "Faculty / College Staff" },
+  { value: "Faculty / Staff", label: "Faculty / Staff" },
 ];
 
 export default function Signup() {
@@ -45,12 +44,6 @@ export default function Signup() {
     password: useRef(null),
     confirmPassword: useRef(null),
   };
-  const allowedDomains = getAllowedCollegeDomains();
-  const domainText =
-    allowedDomains.length > 0
-      ? allowedDomains.map((d) => `@${d}`).join(" / ")
-      : "@chitkara.edu.in";
-
   useEffect(() => {
     if (isVerifiedStudent) {
       navigate("/", { replace: true });
@@ -92,7 +85,7 @@ export default function Signup() {
         password,
       });
 
-      setSuccessMsg("Check your college inbox for a confirmation link before signing in. If already registered, use Login.");
+      setSuccessMsg("Check your inbox for a confirmation link before signing in. If already registered, use Login.");
 
       setName("");
       setEmail("");
@@ -120,7 +113,7 @@ export default function Signup() {
           </Link>
           <h2>Student Registration</h2>
           <p className="subtitle">
-            Use your college email ({domainText}) and confirm it through the link in your inbox.
+            Use a personal or institutional email address. Confirm it using the link in your inbox.
           </p>
 
           <form onSubmit={handleSubmit} noValidate>
@@ -143,13 +136,13 @@ export default function Signup() {
               ref={fieldRefs.email}
               id="email"
               autoComplete="username"
-              label="College Email ID"
+              label="Email Address"
               type="email"
               required
               wrapperClassName="input-box"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={`e.g., student@${allowedDomains[0] || "chitkara.edu.in"}`}
+              placeholder="name@example.com"
             />
 
             <FormInput
@@ -177,7 +170,7 @@ export default function Signup() {
             <FormInput
               ref={fieldRefs.year}
               id="year"
-              label="Academic Year / Role"
+              label="Academic Year / Status"
               required
               type="select"
               wrapperClassName="input-box"
@@ -235,8 +228,7 @@ export default function Signup() {
                 required
               />
               <label htmlFor="terms">
-                I confirm that I am a student/staff member of this college and
-                agree to report items truthfully.
+                I agree to report items truthfully and respect other users’ privacy.
               </label>
             </div>
 
@@ -245,7 +237,7 @@ export default function Signup() {
               className="signup-submit-btn"
               disabled={submitting}
             >
-              {submitting ? "Creating Account..." : "Create College Account"}
+              {submitting ? "Creating Account..." : "Create an Account"}
             </button>
           </form>
 

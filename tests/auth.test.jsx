@@ -4,7 +4,7 @@ import { supabase } from "../src/services/supabase";
 import { mockSession } from "./mockSession";
 
 const auth = supabase.auth;
-const email = "student@chitkara.edu.in";
+const email = "student@gmail.com";
 const fields = { name: "Student", phone: "123456789", studentId: "123",
   department: "CSE", year: "1st Year", role: "admin", suspended: false };
 const provider = () => renderHook(useAuth, { wrapper: AuthProvider });
@@ -28,13 +28,33 @@ test("cleans up obsolete credentials and preserves reports, signup only sends sa
   expect(JSON.stringify(localStorage)).not.toContain("test-only");
 });
 
-test.each(["a@students.chitkara.edu.in", "a@chitkara.edu.in.example", "a@example.org"])(
+test.each(["student+portal@gmail.com", "a@chitkara.edu.in", "a@students.example.ac.uk", "name@example.org"])(
+  "accepts %s for registration, login and recovery without granting privileges", async address => {
+    mockSession(null);
+    for (const fn of [auth.signUp, auth.signInWithPassword, auth.resetPasswordForEmail]) {
+      fn.mockResolvedValue({ error: null });
+    }
+    const { result } = provider();
+    await result.current.register({ ...fields, email: address, password: "test-only" });
+    await act(async () => { await result.current.login(" " + address.toUpperCase() + " ", "test-only"); });
+    await result.current.resetPassword(address);
+    const payload = auth.signUp.mock.calls[0][0];
+    expect(payload.email).toBe(address);
+    expect(payload.options.data).not.toHaveProperty("role");
+    expect(auth.signInWithPassword.mock.calls[0][0].email).toBe(address);
+    expect(auth.resetPasswordForEmail.mock.calls[0][0]).toBe(address);
+    expect(result.current.isAdmin).toBe(false);
+    expect(result.current.isVerifiedStudent).toBe(false);
+  }
+);
+
+test.each(["bad@", "two@@gmail.com", "a@bad..org"])(
   "rejects %s before any auth request", async address => {
     mockSession(null);
     const { result } = provider();
-    await expect(result.current.login(address, "test")).rejects.toThrow(/chitkara/);
-    await expect(result.current.register({ ...fields, email: address })).rejects.toThrow(/chitkara/);
-    await expect(result.current.resetPassword(address)).rejects.toThrow(/chitkara/);
+    await expect(result.current.login(address, "test")).rejects.toThrow(/valid email/);
+    await expect(result.current.register({ ...fields, email: address })).rejects.toThrow(/valid email/);
+    await expect(result.current.resetPassword(address)).rejects.toThrow(/valid email/);
     expect(auth.signUp).not.toHaveBeenCalled();
     expect(auth.signInWithPassword).not.toHaveBeenCalled();
     expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();

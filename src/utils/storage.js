@@ -3,7 +3,6 @@
 // & Shared Formatting Helpers
 // ============================================================
 
-import { isValidEmail } from "./campus.js";
 import { campusEnv } from "./campusEnv.js";
 
 export const DEFAULT_LOST_PLACEHOLDER =
@@ -42,32 +41,9 @@ export const CAMPUS_LOCATION_OPTIONS = [
 export const LOST_LOCATION_OPTIONS = CAMPUS_LOCATION_OPTIONS;
 export const FOUND_LOCATION_OPTIONS = CAMPUS_LOCATION_OPTIONS;
 
-export const COLLEGE_NAME =
-  (campusEnv?.VITE_COLLEGE_NAME || "Campus Lost & Found").trim();
+export const PORTAL_NAME =
+  (campusEnv?.VITE_PORTAL_NAME || "Campus Lost & Found").trim();
 
-// Mirrors the mandatory auth.users trigger in supabase/schema.sql.
-export function getAllowedCollegeDomains() {
-  return ["chitkara.edu.in"];
-}
-
-export function isCollegeEmail(email) {
-  const cleanEmail = (email || "").trim().toLowerCase();
-  if (!isValidEmail(cleanEmail)) return false;
-  const atIndex = cleanEmail.lastIndexOf("@");
-  if (atIndex === -1) return false;
-
-  const domainPart = cleanEmail.slice(atIndex + 1);
-  if (!domainPart || !domainPart.includes(".")) return false;
-
-  const allowedDomains = getAllowedCollegeDomains();
-  if (allowedDomains.length === 0) {
-    return false;
-  }
-
-  return allowedDomains.some((allowed) => domainPart === allowed);
-}
-
-// ============================================================
 // Retire the two obsolete demo auth keys without reading or migrating any passwords.
 export function clearLegacyAuth() {
   try {

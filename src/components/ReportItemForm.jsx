@@ -352,7 +352,7 @@ export default function ReportItemForm({ type = "lost" }) {
               : "1. Public Lost Item Listing"}
           </h2>
           <p>
-            Shown to verified campus users. Keep it generic (e.g.,{" "}
+            Shared with signed-in users across campuses. Keep it generic (e.g.,{" "}
             <strong>"Wireless Earbuds Case"</strong>) and avoid serial numbers or
             contact info here. Fields marked with <span>*</span> are required.
           </p>
@@ -672,12 +672,12 @@ export default function ReportItemForm({ type = "lost" }) {
             <FormInput
               ref={fieldRefs.contactEmail}
               id="email"
-              label="College Email Address"
+              label="Email Address"
               required
               type="email"
               value={contactEmail}
               onChange={(e) => setContactEmail(e.target.value)}
-              placeholder="Enter your college email"
+              placeholder="Enter your email"
             />
           </div>
 

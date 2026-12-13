@@ -116,7 +116,7 @@ export default function AdminDashboard() {
 
       <section className="portal-hero">
         <div className="portal-hero-content">
-          <span className="hero-badge-pill">🛡️ College Staff Admin Panel</span>
+          <span className="hero-badge-pill">🛡️ Campus Admin Panel</span>
           <h1>Campus Admin Dashboard</h1>
           <p>
             Manage campus accounts, inspect suspicious reports, and
@@ -328,7 +328,7 @@ export default function AdminDashboard() {
                   <thead>
                     <tr>
                       <th>Student Name</th>
-                      <th>College Email</th>
+                      <th>Email Address</th>
                       <th>Student ID</th>
                       <th>Dept / Year</th>
                       <th>Role</th>

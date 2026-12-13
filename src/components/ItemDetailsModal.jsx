@@ -414,7 +414,7 @@ export default function ItemDetailsModal({
             <form onSubmit={handleReportSubmit} className="report-modal-form">
               <p style={{ fontSize: "14px", color: "#475569", marginBottom: "14px" }}>
                 Help keep the campus portal safe. Report fake, spam, or suspicious
-                listings for review by college staff.
+                listings for review by portal admins.
               </p>
               <div className="report-field">
                 <label htmlFor="moderation-reason">

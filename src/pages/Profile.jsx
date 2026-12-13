@@ -87,7 +87,7 @@ export default function Profile() {
       <section className="portal-hero">
         <div className="portal-hero-content">
           <span className="hero-badge-pill">
-            {isAdmin ? "🛡️ Campus Admin" : "✓ Verified Student"}
+            {isAdmin ? "🛡️ Campus Admin" : "✓ Email confirmed"}
           </span>
           <h1>My Campus Profile</h1>
           <p>
@@ -120,7 +120,7 @@ export default function Profile() {
                   <strong>{user?.name || "N/A"}</strong>
                 </div>
                 <div className="profile-row">
-                  <span>College Email</span>
+                  <span>Email Address</span>
                   <strong>
                     {user?.email || "N/A"}{" "}
                     <span className="inline-verified-tag">✓ Email confirmed</span>

@@ -46,7 +46,7 @@ function ScrollToTopAndTitle() {
       "/report-lost": "Report Lost Item | Campus Lost & Found Portal",
       "/report-found": "Report Found Item | Campus Lost & Found Portal",
       "/reset-password": "Reset Password | Campus Lost & Found Portal",
-      "/login": "College Login | Campus Lost & Found Portal",
+      "/login": "Campus Portal Login | Campus Lost & Found Portal",
       "/signup": "Student Sign Up | Campus Lost & Found Portal",
       "/contact": "Contact | Campus Lost & Found Portal",
       "/profile": "My Profile | Campus Lost & Found Portal",
@@ -99,8 +99,7 @@ function AdminRoute({ children }) {
           <div className="portal-card empty-state-box">
             <h2>Access Restricted</h2>
             <p>
-              This section is restricted to authorized college staff
-              administrators only.
+              This section is restricted to authorized portal administrators.
             </p>
             <Link to="/" className="report-action-pill">
               Return to Home

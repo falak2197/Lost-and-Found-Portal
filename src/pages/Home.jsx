@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useAuth } from "../context/AuthContext";
-import { COLLEGE_NAME } from "../utils/storage";
+import { PORTAL_NAME } from "../utils/storage";
 import heroImg from "../../hero.jpg";
 import "../styles/home.css";
 
@@ -16,7 +16,7 @@ export default function Home() {
 
       <section className="hero">
         <div className="hero-text">
-          <span className="campus-pill">🎓 {COLLEGE_NAME} — Campus Accounts</span>
+          <span className="campus-pill">🎓 {PORTAL_NAME} — Campus Accounts</span>
           <h1>Lost Something Important on Campus?</h1>
           <p>
             A campus Lost &amp; Found Portal. Report lost or
@@ -66,7 +66,7 @@ export default function Home() {
         <div className="steps">
           <div className="step">
             <h3>1</h3>
-            <p>Sign up with your college email and confirm it.</p>
+            <p>Sign up with your email and confirm it.</p>
           </div>
           <div className="step">
             <h3>2</h3>
@@ -89,7 +89,7 @@ export default function Home() {
         <div className="card">
           <h3>🔒 Campus Access</h3>
           <p>
-            Supabase verifies your college email. Campus reports are shared. Proof photos are private.
+            Reports are shared across campuses. Only owners and admins can see proof photos.
           </p>
         </div>
         <div className="card">
@@ -129,7 +129,7 @@ export default function Home() {
           <>
             <h2>Sign In to the Campus Portal</h2>
             <p>
-              Sign up with your college email to browse campus
+              Sign up with your email to browse campus
               listings, report items, and find matches.
             </p>
             <Link to="/signup" className="primary-btn">

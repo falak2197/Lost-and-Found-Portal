@@ -92,7 +92,7 @@ export default function Contact() {
           <div className="contact-info">
             <h2>Get In Touch</h2>
             <p className="info-intro">
-              If you have questions about college email verification, suspicious
+              If you have questions about email verification, suspicious
               listings, or item recovery, contact the campus Lost &amp; Found desk.
             </p>
             <div className="info-card">
