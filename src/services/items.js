@@ -1,90 +1,125 @@
-import { supabase } from "./supabase";
-import { request, readAll, camelCaseRow } from "./api";
+import { readRecords, updateRecords } from "../utils/storage";
+import { validateListing, validateReportForm } from "../utils/validation";
+import { requireUser } from "./profiles";
 
-const proofs = () => supabase.storage.from("item-proofs");
-const path = id => id + "/proof.jpg";
-const byId = id => ({ id: "eq." + id });
-
-export async function listItems(signal) {
-  const rows = await readAll("items", signal);
-  return rows.map(camelCaseRow);
+export function publicListing({ proof, ...item }) {
+  return item;
 }
 
 function listing(fields) {
-  return {
-    item_name: fields.itemName.trim(), category: fields.category,
-    location: fields.location.trim(), location_code: fields.locationCode || null,
-    date: fields.date, time: fields.time || null, description: fields.description.trim(),
-  };
+  const result = validateListing(fields, fields.type);
+  if (!result.valid) throw new Error(result.error);
+  const { itemName, category, location, locationCode, date, time, description } = fields;
+  return { itemName: itemName.trim(), category, location: location.trim(),
+    locationCode: locationCode || "", date, time: time || "", description: description.trim() };
 }
 
-async function hasPhoto(id) {
-  const { data, error } = await proofs().list(id, { search: "proof.jpg" });
-  if (error) throw new Error("Cannot check private photo. Please retry.");
-  return data.some(file => file.name === "proof.jpg");
+function findItem(records, id, user) {
+  const item = records.items.find(row => row.id === id);
+  if (!item) throw new Error("Item not found.");
+  if (user && item.ownerId !== user.id && user.role !== "admin") {
+    throw new Error("Unauthorized: Owner or admin required.");
+  }
+  return item;
 }
 
-export async function deleteReport(id) {
-  const withPhoto = await hasPhoto(id);
-  if (withPhoto) {
-    const { error } = await proofs().remove([path(id)]);
-    if (error) throw new Error("Photo deletion failed. The report was kept.");
-  }
-  try {
-    await request("items", { method: "DELETE", query: byId(id), returning: true });
-  } catch (error) {
-    if (withPhoto) throw new Error("Photo removed. Refresh to check whether report deletion completed.");
-    throw error;
-  }
+export async function listItems() {
+  requireUser();
+  return readRecords().items.map(publicListing);
 }
 
 export async function createReport(type, fields) {
-  const row = await request("items", {
-    method: "POST", returning: true,
-    body: { ...listing(fields), type, status: type === "lost" ? "Lost" : "Found" },
+  const user = requireUser();
+  if (!["lost", "found"].includes(type)) throw new Error("Invalid report type.");
+  const validation = validateReportForm(fields, type);
+  if (!validation.valid) throw new Error(validation.error);
+  const { exactBrandModel, serialNumber, identifyingMarks, privateDescription,
+    contactName, contactEmail, contactPhone, imageData } = fields;
+  const item = {
+    ...listing(fields), id: crypto.randomUUID(), ownerId: user.id, type,
+    status: type === "found" ? "Found" : "Lost", flagged: false,
+    createdAt: new Date().toISOString(),
+    proof: { exactBrandModel, serialNumber, identifyingMarks, privateDescription,
+      contactName, contactEmail, contactPhone, privateImageUrl: imageData || "" },
+  };
+  return updateRecords(records => {
+    records.items.unshift(item);
+    return publicListing(item);
   });
-  try {
-    await request("item_private_details", { method: "POST", body: {
-      item_id: row.id, exact_brand_model: fields.exactBrandModel, serial_number: fields.serialNumber,
-      identifying_marks: fields.identifyingMarks, private_description: fields.privateDescription,
-      contact_name: fields.contactName.trim(), contact_email: fields.contactEmail.trim(),
-      contact_phone: fields.contactPhone.trim(),
-    } });
-    if (fields.imageData) {
-      const image = await (await fetch(fields.imageData)).blob();
-      const { error } = await proofs().upload(path(row.id), image, { contentType: "image/jpeg" });
-      if (error) throw new Error("Unable to upload the proof photo.");
-    }
-    return camelCaseRow(row);
-  } catch (error) {
-    // Separate REST requests cannot commit atomically. Remove incomplete reports.
-    try {
-      if (fields.imageData) await deleteReport(row.id);
-      else await request("items", { method: "DELETE", query: byId(row.id), returning: true });
-    } catch {
-      throw new Error("Report may be incomplete. Check My Profile before submitting again.");
-    }
-    throw error;
-  }
 }
 
 export async function privateDetails(id) {
-  const [row] = await request("item_private_details", { query: { item_id: "eq." + id } });
-  if (!row) return null;
-  const details = camelCaseRow(row);
-  if (await hasPhoto(id)) {
-    const { data, error } = await proofs().createSignedUrl(path(id), 60);
-    if (error) throw new Error("Unable to open the private photo.");
-    details.privateImageUrl = data.signedUrl;
+  return findItem(readRecords(), id, requireUser()).proof;
+}
+
+export async function editReport(id, fields) {
+  const user = requireUser();
+  return updateRecords(records => {
+    const item = findItem(records, id, user);
+    Object.assign(item, listing(fields), { updatedAt: new Date().toISOString() });
+    return publicListing(item);
+  });
+}
+
+function resolve(records, item, user) {
+  if (item.status === "Resolved") throw new Error("Already resolved.");
+  item.status = "Resolved";
+  item.resolvedBy = user.id;
+  item.resolvedAt = new Date().toISOString();
+  for (const claim of records.claims) {
+    if (claim.itemId === item.id && claim.status === "Pending") claim.status = "Closed";
   }
-  return details;
+  return publicListing(item);
 }
 
-async function patch(id, body) {
-  const row = await request("items", { method: "PATCH", query: byId(id), body, returning: true });
-  return camelCaseRow(row);
+export async function resolveReport(id) {
+  const user = requireUser();
+  return updateRecords(records => resolve(records, findItem(records, id, user), user));
 }
 
-export const editReport = (id, fields) => patch(id, listing(fields));
-export const resolveReport = id => patch(id, { status: "Resolved" });
-export const flagReport = (id, flagged) => patch(id, { flagged });
+export async function deleteReport(id) {
+  const user = requireUser();
+  updateRecords(records => {
+    findItem(records, id, user);
+    records.items = records.items.filter(item => item.id !== id);
+    records.claims = records.claims.filter(claim => claim.itemId !== id);
+    for (const report of records.reports) {
+      if (report.itemId === id) report.itemId = null;
+    }
+  });
+}
+
+export function listClaims() {
+  const user = requireUser();
+  const { claims, items } = readRecords();
+  const owned = new Set(items.filter(item => item.ownerId === user.id).map(item => item.id));
+  return claims.filter(c => user.role === "admin" || c.claimantId === user.id || owned.has(c.itemId));
+}
+
+export function submitClaim(itemId, reason) {
+  const user = requireUser();
+  updateRecords(records => {
+    const item = findItem(records, itemId);
+    if (item.ownerId === user.id || item.status !== "Found") throw new Error("This report cannot be claimed.");
+    if (reason.trim().length < 5) throw new Error("Describe an identifying detail.");
+    if (records.claims.some(c => c.itemId === itemId && c.claimantId === user.id)) {
+      throw new Error("You already submitted a claim.");
+    }
+    records.claims.unshift({ id: crypto.randomUUID(), itemId, itemName: item.itemName,
+      claimantId: user.id, claimantName: user.name, reason: reason.trim(),
+      status: "Pending", createdAt: new Date().toISOString() });
+  });
+}
+
+export function reviewClaim(id, accept) {
+  const user = requireUser();
+  updateRecords(records => {
+    const claim = records.claims.find(c => c.id === id);
+    if (!claim || claim.status !== "Pending") throw new Error("Claim unavailable.");
+    const item = findItem(records, claim.itemId, user);
+    if (claim.claimantId === user.id) throw new Error("You cannot review your own claim.");
+    claim.status = accept ? "Accepted" : "Rejected";
+    claim.reviewedBy = user.id;
+    if (accept) resolve(records, item, user);
+  });
+}

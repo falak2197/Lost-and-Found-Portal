@@ -13,7 +13,7 @@ test("real AI label mapping recognizes electronics and handles unknown predictio
 jest.mock("../src/utils/imageUtils");
 jest.mock("../src/utils/aiObjectRecognition", () => ({ identifyItemFromImageData: jest.fn() }));
 jest.mock("../src/context/AuthContext", () => ({
-  useAuth: () => ({ user: mockUser, isVerifiedStudent: true }),
+  useAuth: () => ({ user: mockUser, isSignedIn: true }),
 }));
 const mockUser = { uid: "user", name: "A", email: "a@chitkara.edu.in" };
 const mockSubmit = jest.fn();

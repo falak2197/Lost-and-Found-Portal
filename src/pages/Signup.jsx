@@ -18,7 +18,7 @@ const YEAR_OPTIONS = [
 
 export default function Signup() {
   const navigate = useNavigate();
-  const { register, isVerifiedStudent } = useAuth();
+  const { register, isSignedIn } = useAuth();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -45,10 +45,10 @@ export default function Signup() {
     confirmPassword: useRef(null),
   };
   useEffect(() => {
-    if (isVerifiedStudent) {
+    if (isSignedIn) {
       navigate("/", { replace: true });
     }
-  }, [isVerifiedStudent, navigate]);
+  }, [isSignedIn, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -85,7 +85,7 @@ export default function Signup() {
         password,
       });
 
-      setSuccessMsg("Check your inbox for a confirmation link before signing in. If already registered, use Login.");
+      setSuccessMsg("Account created. Sign in to get started.");
 
       setName("");
       setEmail("");
@@ -96,10 +96,9 @@ export default function Signup() {
       setPassword("");
       setConfirmPassword("");
       setTerms(false);
-
-      setSubmitting(false);
     } catch (err) {
-      setErrorMsg(err.message || "Failed to register account.");
+      setErrorMsg(err.message || "Could not create your account. Please try again.");
+    } finally {
       setSubmitting(false);
     }
   };
@@ -111,9 +110,9 @@ export default function Signup() {
           <Link to="/" className="card-logo">
             Lost<span>Found</span>
           </Link>
-          <h2>Student Registration</h2>
+          <h2>Create Account</h2>
           <p className="subtitle">
-            Use a personal or institutional email address. Confirm it using the link in your inbox.
+            Join LostFound to report items and track your claims.
           </p>
 
           <form onSubmit={handleSubmit} noValidate>
@@ -190,7 +189,7 @@ export default function Signup() {
               wrapperClassName="input-box"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="Kept private on your profile"
+              placeholder="Enter your phone number"
             />
 
             <FormInput
@@ -237,7 +236,7 @@ export default function Signup() {
               className="signup-submit-btn"
               disabled={submitting}
             >
-              {submitting ? "Creating Account..." : "Create an Account"}
+              {submitting ? "Creating Account..." : "Create Account"}
             </button>
           </form>
 

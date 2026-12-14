@@ -27,6 +27,6 @@ test("signed-in student can submit a message to the admin inbox", async () => {
     fireEvent.change(screen.getByLabelText(new RegExp("^" + label)), { target: { value } });
   }
   fireEvent.click(screen.getByRole("button", { name: "Send Message" }));
-  expect(await screen.findByRole("status")).toHaveTextContent(/saved in the campus admin inbox/i);
+  expect(await screen.findByRole("status")).toHaveTextContent(/saved in the admin inbox/i);
   expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ message: fields.Message }));
 });

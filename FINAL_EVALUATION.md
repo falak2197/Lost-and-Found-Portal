@@ -1,53 +1,55 @@
-# Campus Lost & Found Portal · FEE-II final evaluation
+# LostFound frontend evaluation
 
-**Course 25CSE0203 · PBE-III · 40 marks**  
-The [course handout](docs/CHO_FEE-2_25CSE0203.pdf) sections 6, 11–13 and the [evaluation notice](docs/Rubrics%20PBEIII%20B2025%20AIML.pdf) pages 1–2 define the syllabus and marking bands. The technical criteria carry 30 marks. Individual viva and presentation require live assessment. This guide identifies evidence, without assigning marks.
+14 December 2026 | Chitkara University FEE-II (25CSE0203) | PBE-III | 40 marks
 
-## Rubric map
+The academic references are the course handout and the 11 December 2026 evaluation notice in docs. The application is generic and does not establish institutional affiliation. This guide describes the standalone version. Earlier audit estimates and hosted-service checks do not apply to it.
 
-| Criterion | Maximum | Demonstration and source evidence |
+## Rubric evidence
+
+| Criterion | Maximum | Demonstrable evidence |
 |---|---:|---|
-| HTML5, CSS3, responsive design and JavaScript · CLO01–02 | 8 | Resize the page, use the keyboard menu, skip link, labels and dialog. Show Flexbox, Grid, breakpoints and reduced motion in src/styles/global.css and src/styles/items.css. Explain controlled events, ES modules, FileReader, canvas, promises and validation using src/components/ReportItemForm.jsx, src/utils/imageUtils.js and src/utils/validation.js. |
-| React architecture, routing and state · CLO03–04 | 10 | src/App.jsx combines guards, Outlet, lazy routes, Suspense and 404 handling. src/pages/ReportRoute.jsx reads itemId. src/context/AuthContext.jsx and src/context/ItemContext.jsx expose shared state via useContext. src/hooks/useListingFilters.js uses useState and useMemo. useEffect manages session and feed cleanup, useCallback stabilizes reload, and src/hooks/useDialogFocus.js uses refs for keyboard control. FormInput, ItemCard and ItemDetailsModal are reusable components. |
-| REST and async workflows · CLO05 | 5 | Trace src/services/api.js and src/services/items.js from authenticated fetch through GET, POST, PATCH and DELETE. Point out pagination, aborting stale reads, error handling, retry, loading, empty and success states. src/services/moderation.js handles review and messages. Private details and proof use separate permissions under supabase/schema.sql. |
-| Testing, quality, GitHub and deployment · CLO06 | 7 | Demonstrate tests/routes.test.jsx, tests/storage.test.js, tests/auth.test.jsx and tests/permissions.test.jsx. Show package.json scripts, jest.config.cjs, vite.config.js, vercel.json and README.md. Show genuine Git history, remote submission and live URL only when available. Hosting and remote submission remain unverified. |
-| Individual technical viva and contribution | 5 | Each member should identify their own actual commits, trace one feature through its components and service, and explain one failure, fix and test. Be ready to distinguish React guards from database authorization. Commit counts alone cannot establish contribution. |
-| Presentation | 5 | Explain the campus problem, objectives, stack and tradeoffs for understanding and communication (2). Give a structured working demonstration (2). Keep the delivery concise and answer questions professionally (1). |
+| HTML5, CSS3, JavaScript and responsiveness | 8 | src/styles/global.css and page styles demonstrate Grid, Flexbox, breakpoints and reduced motion. Navbar, FormInput and useDialogFocus demonstrate labels, keyboard events, focus and refs. src/utils/imageUtils.js uses promises, FileReader and canvas. |
+| React architecture, routing and state | 10 | src/App.jsx uses BrowserRouter, lazy imports, Suspense, nested routes, protected routes and a 404. ReportRoute uses URL parameters. AuthContext and ItemContext share state. ReportItemForm and ClaimPanel use controlled fields. useListingFilters and useSimilarItems use memoization. Session restoration, event listener cleanup and callbacks demonstrate useEffect and useCallback. |
+| REST API and asynchronous workflows | 5 | **Gap**. The standalone app makes no REST requests for accounts or CRUD. Web Crypto, image compression, model loading, asynchronous handlers, pending states and errors demonstrate asynchronous JavaScript. LocalStorage is synchronous. Promise wrappers and model downloads do not establish REST integration. The absent-API band is 0-1. |
+| Testing, quality, GitHub and deployment | 7 | Jest, React Testing Library, validation and production code splitting are implemented. package.json, vite.config.js, tests and vercel.json provide evidence. Show actual GitHub history, submission and a working hosted URL only if available. |
+| Individual technical viva and contribution | 5 | Each student should identify their own commits and explain a feature, design decision, defect and regression test independently. |
+| Presentation | 5 | Explain the problem and workflow (2), demonstrate the portal coherently (2) and communicate professionally (1). |
 
-## General email update
+No marks are guaranteed. The notice requires regular GitHub updates, submission and significant personal contribution. Preserve genuine evidence and follow the university's academic integrity and attendance requirements.
 
-The academic context remains Chitkara University FEE-II. Portal access now accepts valid personal and institutional addresses. Supabase confirms inbox access only. The application does not verify university affiliation. All campuses share listings. Staff permissions come from the protected profile role.
+## Verified on the standalone version
 
-The updated suite passed 60 tests in 8 suites and the production build passed. See src/utils/campus.js, src/utils/validation.js, src/context/AuthContext.jsx, src/services/profiles.js and tests/auth.test.jsx. An isolated PostgreSQL migration check preserved an existing account and exercised Gmail, Chitkara and another institutional domain, invalid input, confirmation, student defaults and role restrictions. Hosted migration and live email delivery are pending.
-
-## Historical evidence from Phase 4
-
-- **Automated** — npm test and npm run coverage each passed 53 tests in 8 suites. Coverage across src JavaScript and JSX was 56.04% statements, 50.76% branches, 53.86% functions and 56.30% lines. Network tests use fixtures. See tests/discovery.test.js, tests/validation.test.js, tests/ReportItemForm.test.jsx and tests/Contact.test.jsx in addition to the suites above.
-- **Production build** — npm run build passed. The entry JS is about 193 kB minified. Supabase is a separate 232 kB chunk. The largest JS chunk is deferred TensorFlow core at about 485 kB. The 500 kB warning threshold was retained. Initial JS includes more than the entry file. The existing hero JPEG is still about 2.69 MB.
-- **Headless Chrome** — The production preview used simulated Supabase responses and synthetic accounts. At 320, 390, 768, 1024 and 1440 CSS pixels, 14 routes showed no document-level horizontal overflow or unlabeled input, select or textarea elements in the checked states. Routes covered home, about, contact, login, signup, both lists and report forms, profile, admin, lost detail, edit and an unknown URL. This was a layout check, not a physical device or screen-reader audit.
-- **Chrome interactions** — Checked menu Escape, a signed-out redirect, empty search, category filtering, detail navigation, matching, editing, resolution, profile history, found-report creation, deletion and the staff accounts tab. No TensorFlow or MobileNet asset requests were observed on those initial routes.
-- **Real local inference** — Chrome processed a synthetic phone-icon PNG, displayed the preview and loaded MobileNet after the AI button was clicked. The model incorrectly predicted Digital Clock at 92% confidence. This demonstrates inference and the need for manual correction. It provides no accuracy benchmark. The model score differs from the deterministic report similarity score.
-- **Earlier checks** — The Phase 3 hosted read-only check found email signups enabled, automatic confirmation off and anonymous item/profile reads rejected. Isolated PostgreSQL checks exercised policies with simulated roles. Neither establishes hosted authenticated CRUD or delivery of email.
-
-## Remaining manual checks with authorized accounts
-
-Use fictional belongings, no sensitive proof, and separate browser profiles for two confirmed accounts from different domains. Use staff controls only with an authorized staff account.
-
-- [ ] After applying [the email migration](supabase/allow_general_email.sql), register and confirm a Gmail account and an institutional account. Verify both start as students. Check login, reload, profile update, logout, protected redirect and password recovery. Verify SMTP delivery and callback URLs.
-- [ ] Student A submits a report with a sample photo. Student B refreshes, finds it and sees only the public fields. Confirm B cannot open the editor, private proof or admin tools.
-- [ ] B submits a corresponding opposite-type report. Compare suggestions. A edits the original, refreshes and checks the photo. Resolve it and confirm it moves to history. Delete the test report and confirm removal in both sessions.
-- [ ] Submit a flag and helpdesk message. Staff confirm receipt, review the flag and verify authorized access. Avoid suspending real accounts during a demonstration.
-- [ ] After release approval, verify direct hosted detail and edit links, browser reload, 404 and recovery redirects. Check actual phone layout and keyboard navigation.
+- npm test passed 59 tests in 8 suites. tests/auth.test.jsx uses Node Web Crypto in jsdom to check salted hashing, duplicate rejection, sign-in, restoration, profile edits, suspension and error handling.
+- tests/storage.test.js covers local CRUD, private field omission, claim decisions, contact and moderation state, malformed records and quota failures. Other suites cover validation, filters, matching, image races, route guards, keyboard behavior and permissions. Some UI tests isolate components with fixtures.
+- npm run build passed with 1,017 transformed modules. The dependency lock and compiled JavaScript scan found no remaining hosted SDK references. No backend configuration is required.
+- After the signup change, isolated Chrome sessions exercised public and legacy pages, route guards, the 404 page, Gmail registration, login, both reporting forms, detail and edit routes, claim submission and acceptance, resolved history and separate administrator setup. The production preview covered lost report creation and both nested lost routes. The development server covered the other browser checks. Live model inference was not retested.
+- Before the signup change, a headless Chrome production preview used real browser storage and synthetic data without service mocks. Three accounts exercised registration, login, logout, found-report creation, ownership claim, acceptance, resolved history and access to the admin accounts tab. The stored account list did not contain the submitted plaintext password.
 
 ## Short viva sequence
 
-1. **30 seconds** — Explain why campus users need searchable descriptions while proof and contacts stay private.
-2. **60 seconds** — Show a protected route, confirmed session and controlled report form. Demonstrate invalid input and the optional AI suggestion.
-3. **90 seconds** — Create, search, sort and match a synthetic report. Open its URL, edit it, resolve it and show profile history. Demonstrate deletion on a disposable report. Show HTTP methods and status codes only. Conceal tokens, headers and personal data.
-4. **45 seconds** — Explain the role checks, loading and retry behavior. Show tests and the production build. Discuss one change each member made personally.
+1. Explain the single-browser scope and register two sample students. Register a third student and follow the separate administrator setup in README.md on the development server. Switch accounts by logging out on the same origin.
+2. Submit a found report. Show validation, compression and optional identification. Explain that a model prediction is only a suggestion.
+3. Search and sort as the second account, compare opposite-type reports and open a dynamic detail URL. Submit a claim. Demonstrate that the peer UI omits proof and edit actions.
+4. As the owner, edit the public description and accept the claim. Show history after reload. Use a disposable report to demonstrate deletion.
+5. Demonstrate a moderation decision and inbox message as admin. Show the test summary and production build. Explain why a local role check is bypassable and which rubric criterion requires a real REST service.
 
-## Limitations and submission
+## Remaining checks and limitations
 
-The client retrieves the full feed in pages, then searches in memory. Refresh or refocus for remote changes. Multiple REST and Storage operations are not atomic. Cleanup may require checking the profile after a network interruption. Editing covers public fields. Recognition requires network access on first use. Actual email delivery, hosted account workflows, live deployment, contribution and presentation have not been certified.
+- Manually check a real phone, screen reader and target browser quota. Recheck real MobileNet inference with representative sample photos and network failure. The earlier browser inference run was on a previous version and did not prove accuracy.
+- The portal has no cross-device data sharing, email verification, password reset, server authorization or remote recovery. Do not use real personal information or valuable passwords. LocalStorage can be inspected, altered, blocked or erased.
+- Live deployment and remote Git submission were not performed during this migration. After approval verify HTTPS, direct route refresh and local persistence on the actual hosting origin. No deployment secrets are required.
 
-The notice requires GitHub submission, regular updates and significant personal contribution. Use actual evidence and observe the university's academic integrity rules. Do not claim simulated checks as a live multi-user demonstration.
+## Historical checks (earlier versions only)
+
+The original baseline audit on 13 December 2026 at `ada73b2` recorded these results. They do not describe the current build.
+
+| Command | Original result |
+|---|---|
+| `npm.cmd ls --depth=0` | Installed direct dependencies listed successfully. Node v24.21.0. |
+| `npm.cmd run build` | Passed in 7.91 seconds, 1,344 modules transformed. Main JS 271.99 kB, CSS 51.16 kB, hero 2,688.74 kB. Minified graph_model 651.32 kB and dist JS 1,281.32 kB exceed Vite's 500 kB warning threshold. Deferred files are not all initial payload. |
+| `npm.cmd test --if-present` | No test script. No repository test suite executed. Only dev, build and preview scripts exist. |
+
+The earlier AI recognition checkpoint recorded the following checks. They were not repeated as part of the current copy review.
+
+- `npm.cmd run build`: Passed (exit code 0, 13.34s).
+- Automated Chrome verification (`verify-browser.mjs`): Passed (exit code 0).

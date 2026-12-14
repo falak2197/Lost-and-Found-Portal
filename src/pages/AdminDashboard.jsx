@@ -89,7 +89,6 @@ export default function AdminDashboard() {
       await updateModerationReport(
         report.id,
         newStatus,
-        report.itemId || "",
         flagValue
       );
       showToast(`Moderation report updated to "${newStatus}".`);
@@ -117,7 +116,7 @@ export default function AdminDashboard() {
       <section className="portal-hero">
         <div className="portal-hero-content">
           <span className="hero-badge-pill">🛡️ Campus Admin Panel</span>
-          <h1>Campus Admin Dashboard</h1>
+          <h1>Admin Dashboard</h1>
           <p>
             Manage campus accounts, inspect suspicious reports, and
             oversee active and resolved items.

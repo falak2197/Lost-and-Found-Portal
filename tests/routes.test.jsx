@@ -17,9 +17,17 @@ function open(path, uid = "owner") {
   render(<App />);
 }
 
+test("public signup offers only the reporting agreement and no role selection", async () => {
+  open("/signup", null);
+  expect(await screen.findByRole("heading", { name: "Create Account" })).toBeInTheDocument();
+  expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+  expect(screen.getByRole("checkbox", { name: /report items truthfully/i })).toBeRequired();
+  expect(screen.queryByText(/admin|demo/i)).not.toBeInTheDocument();
+});
+
 test("deep link to a protected edit page redirects signed-out visitors", async () => {
   open("/lost-items/one/edit", null);
-  expect(await screen.findByText("Campus Portal Login")).toBeInTheDocument();
+  expect(await screen.findByText("Welcome Back")).toBeInTheDocument();
   expect(items.listItems).not.toHaveBeenCalled();
 });
 

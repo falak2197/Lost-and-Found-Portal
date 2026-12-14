@@ -1,23 +1,11 @@
-import { supabase } from "../src/services/supabase";
+import { keys } from "../src/utils/storage";
 
-export function mockSession(id, overrides = {}, confirmed = true) {
-  const email = "student@gmail.com";
-  const identity = { id, email, email_confirmed_at: confirmed ? "2026-01-01" : null,
-    user_metadata: { role: "admin" } };
-  const row = { id, email, role: "student", suspended: false, name: "Student", ...overrides };
-  const unsubscribe = jest.fn();
-  let emit;
-  supabase.auth.onAuthStateChange.mockImplementation(callback => {
-    emit = callback;
-    callback("INITIAL_SESSION", id ? { user: identity } : null);
-    return { data: { subscription: { unsubscribe } } };
-  });
-  supabase.auth.getUser.mockResolvedValue({ data: { user: identity } });
-  const query = {
-    select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(),
-    update: jest.fn().mockReturnThis(), maybeSingle: jest.fn().mockResolvedValue({ data: row }),
-    single: jest.fn().mockResolvedValue({ data: row }),
-  };
-  supabase.from.mockReturnValue(query);
-  return { query, unsubscribe, emit: (...args) => emit(...args) };
+// UI fixtures only. Authentication tests use real Web Crypto.
+export function mockSession(id, overrides = {}) {
+  if (!id) return;
+  localStorage.setItem(keys.users, JSON.stringify([{
+    id, email: "student@example.org", name: "Student", phone: "9876543210",
+    role: "student", suspended: false, salt: "fixture", hash: "fixture", ...overrides,
+  }]));
+  localStorage.setItem(keys.session, JSON.stringify(id));
 }

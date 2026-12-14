@@ -23,7 +23,7 @@ import { campusDate } from "../utils/campus";
 export default function ReportItemForm({ type = "lost" }) {
   const isFound = type === "found";
   const navigate = useNavigate();
-  const { user, isVerifiedStudent, isItemOwner } = useAuth();
+  const { user, isSignedIn, isItemOwner } = useAuth();
   const { addItemReport, deleteItem, showToast } = useItems();
 
   // Public safe listing fields
@@ -35,7 +35,7 @@ export default function ReportItemForm({ type = "lost" }) {
   const [date, setDate] = useState(campusDate);
   const [time, setTime] = useState("");
 
-  // Private verification & contact fields (NEVER published publicly)
+  // Private verification & contact fields
   const [exactBrandModel, setExactBrandModel] = useState("");
   const [serialNumber, setSerialNumber] = useState("");
   const [identifyingMarks, setIdentifyingMarks] = useState("");
@@ -252,7 +252,7 @@ export default function ReportItemForm({ type = "lost" }) {
     setErrorMsg("");
     setSuccessMsg("");
 
-    if (!isVerifiedStudent || !user?.uid) {
+    if (!isSignedIn || !user?.uid) {
       showError(
         "Sign in to submit a report."
       );
@@ -307,7 +307,7 @@ export default function ReportItemForm({ type = "lost" }) {
       const shouldSearchMatches = !isFound || searchOnFoundSubmit;
       if (shouldSearchMatches) runSimilarSearch(createdItem);
       else search(null);
-      const message = isFound ? "Found item published." : "Lost item published.";
+      const message = "Report saved successfully.";
       showToast(message);
       showSuccess(shouldSearchMatches ? message + " Check potential matches below." : message + " Opening Found Items...");
 
@@ -352,7 +352,7 @@ export default function ReportItemForm({ type = "lost" }) {
               : "1. Public Lost Item Listing"}
           </h2>
           <p>
-            Shared with signed-in users across campuses. Keep it generic (e.g.,{" "}
+            Visible to signed-in users. Keep it general (e.g.,{" "}
             <strong>"Wireless Earbuds Case"</strong>) and avoid serial numbers or
             contact info here. Fields marked with <span>*</span> are required.
           </p>
@@ -509,7 +509,7 @@ export default function ReportItemForm({ type = "lost" }) {
                 onChange={handleImageChange}
               />
               <p>
-                🔒 Private photos are visible to the owner and admins (JPG, PNG, WEBP).
+                🔒 Choose a clear photo (JPG, PNG, WEBP).
               </p>
               {(processingImage || imageData) && (
                 <div className="image-preview-wrapper">

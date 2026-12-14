@@ -19,6 +19,7 @@ export default function Profile() {
   const { user, isAdmin, updateUserProfile } = useAuth();
   const {
     myItems,
+    claims,
     loadingItems,
     itemsError,
     markItemResolved,
@@ -87,9 +88,9 @@ export default function Profile() {
       <section className="portal-hero">
         <div className="portal-hero-content">
           <span className="hero-badge-pill">
-            {isAdmin ? "🛡️ Campus Admin" : "✓ Email confirmed"}
+            {isAdmin ? "🛡️ Admin" : "Student"}
           </span>
-          <h1>My Campus Profile</h1>
+          <h1>My Profile</h1>
           <p>
             Manage your student details and view your full Lost &amp; Found
             report history, including resolved items.
@@ -123,7 +124,6 @@ export default function Profile() {
                   <span>Email Address</span>
                   <strong>
                     {user?.email || "N/A"}{" "}
-                    <span className="inline-verified-tag">✓ Email confirmed</span>
                   </strong>
                 </div>
                 <div className="profile-row">
@@ -244,6 +244,15 @@ export default function Profile() {
             </div>
           </div>
         </div>
+
+        {claims.some(c => c.claimantId === user?.uid) && (
+          <section className="portal-card">
+            <h2>My ownership claims</h2>
+            {claims.filter(c => c.claimantId === user?.uid).map(c => (
+              <p key={c.id}>{c.itemName} - {c.status}</p>
+            ))}
+          </section>
+        )}
 
         {/* Report History (Active + Resolved) */}
         <div className="portal-card" style={{ marginTop: "28px" }}>

@@ -99,38 +99,6 @@
   font-size: 14px;
 }
 
-.contact-page .social-section {
-  margin-top: 28px;
-}
-
-.contact-page .social-section h3 {
-  color: #111827;
-  font-size: 18px;
-  margin-bottom: 13px;
-}
-
-.contact-page .social-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-}
-
-.contact-page .social-links a {
-  text-decoration: none;
-  color: #2563eb;
-  background: #eef4ff;
-  padding: 7px 14px;
-  border-radius: 7px;
-  font-size: 13px;
-  font-weight: 500;
-  transition: 0.3s;
-}
-
-.contact-page .social-links a:hover {
-  background: #2563eb;
-  color: #fff;
-}
-
 /* CONTACT FORM */
 .contact-page .contact-form-card {
   background: #fff;
@@ -345,10 +313,6 @@
 
   .contact-page .info-card {
     padding: 15px;
-  }
-
-  .contact-page .social-links {
-    gap: 7px;
   }
 
   .contact-page .cta {

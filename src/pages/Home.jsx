@@ -7,7 +7,7 @@ import heroImg from "../../hero.jpg";
 import "../styles/home.css";
 
 export default function Home() {
-  const { isVerifiedStudent, user } = useAuth();
+  const { isSignedIn, user } = useAuth();
 
   return (
     <div className="home-page">
@@ -19,9 +19,7 @@ export default function Home() {
           <span className="campus-pill">🎓 {PORTAL_NAME} — Campus Accounts</span>
           <h1>Lost Something Important on Campus?</h1>
           <p>
-            A campus Lost &amp; Found Portal. Report lost or
-            found belongings privately, verify ownership safely, and recover what
-            matters most.
+            Report a missing item, browse found belongings or help someone get theirs back.
           </p>
           <div className="hero-buttons">
             <Link to="/report-lost" className="primary-btn">
@@ -41,8 +39,7 @@ export default function Home() {
         <Link to="/report-lost" className="card card-link">
           <h3>📌 Report Lost</h3>
           <p>
-            Lost your belonging on campus? Create a report with safe public info
-            and private verification marks.
+            Describe the item and where you last saw it. Save identifying marks for ownership checks.
           </p>
         </Link>
         <Link to="/report-found" className="card card-link">
@@ -62,17 +59,16 @@ export default function Home() {
       </section>
 
       <section className="how-it-works">
-        <h2>How Campus Recovery Works</h2>
+        <h2>How LostFound Works</h2>
         <div className="steps">
           <div className="step">
             <h3>1</h3>
-            <p>Sign up with your email and confirm it.</p>
+            <p>Create an account with your email address.</p>
           </div>
           <div className="step">
             <h3>2</h3>
             <p>
-              Public listings show only safe basics; serials, scratches &amp;
-              contacts stay private.
+              Add the item type, location and date. Keep identifying details out of the public description.
             </p>
           </div>
           <div className="step">
@@ -87,16 +83,15 @@ export default function Home() {
 
       <section className="actions">
         <div className="card">
-          <h3>🔒 Campus Access</h3>
+          <h3>🔒 My Reports</h3>
           <p>
-            Reports are shared across campuses. Only owners and admins can see proof photos.
+            Track open reports and review claims from your profile.
           </p>
         </div>
         <div className="card">
           <h3>🛡️ Listing Privacy</h3>
           <p>
-            Exact brands, serial numbers, photos, and contact info are hidden
-            from public listings.
+            Listing cards leave out proof photos and contact fields.
           </p>
         </div>
         <div className="card">
@@ -109,11 +104,11 @@ export default function Home() {
       </section>
 
       <section className="cta">
-        {isVerifiedStudent && user ? (
+        {isSignedIn && user ? (
           <>
             <h2>Welcome, {user.name}!</h2>
             <p>
-              Your email is confirmed. Manage your reports, browse active
+              Manage your reports, browse active
               listings, or find similar items.
             </p>
             <div className="hero-buttons" style={{ justifyContent: "center" }}>
@@ -127,7 +122,7 @@ export default function Home() {
           </>
         ) : (
           <>
-            <h2>Sign In to the Campus Portal</h2>
+            <h2>Get Started with LostFound</h2>
             <p>
               Sign up with your email to browse campus
               listings, report items, and find matches.

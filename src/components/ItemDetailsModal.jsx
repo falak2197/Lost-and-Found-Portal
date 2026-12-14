@@ -1,3 +1,4 @@
+import ClaimPanel from "./ClaimPanel";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { Link } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
@@ -23,6 +24,7 @@ export default function ItemDetailsModal({
 }) {
   const { isAdmin, isItemOwner } = useAuth();
   const {
+    allItems,
     getPrivateItemDetails,
     markItemResolved,
     submitModerationReport,
@@ -47,7 +49,8 @@ export default function ItemDetailsModal({
   const closeTimerRef = useRef(null);
   const similarSectionRef = useRef(null);
 
-  const activeItem = inspectedMatch || item;
+  const selected = inspectedMatch || item;
+  const activeItem = allItems?.find(entry => entry.id === selected?.id) || selected;
   const privateDetails = proof?.id === activeItem?.id ? proof?.details : null;
   const activeIsOwner = inspectedMatch ? isItemOwner(inspectedMatch) : isOwner;
   const canAccessPrivate = Boolean(activeItem && (activeIsOwner || isAdmin));
@@ -146,9 +149,9 @@ export default function ItemDetailsModal({
       });
       setFeedback({
         type: "success",
-        text: "✅ Thank you. Your report was submitted for admin review.",
+        text: "✅ Thank you. Your report was submitted for review.",
       });
-      showToast("🚩 Suspicious report submitted to Admin.");
+      showToast("🚩 Report submitted for review.");
       closeTimerRef.current = setTimeout(() => {
         onClose();
       }, 1500);
@@ -225,7 +228,7 @@ export default function ItemDetailsModal({
           {mode === "view" && (
             <div className="modal-item-info">
               <div className="modal-privacy-note">
-                🔒 Only the report owner and admins can view proof and contact details.
+                🔒 Listing cards omit photos, identifying marks and contact details.
               </div>
 
               <table className="modal-table">
@@ -305,6 +308,8 @@ export default function ItemDetailsModal({
                   </div>
                 </>
               )}
+
+              <ClaimPanel key={activeItem.id} item={activeItem} />
 
               {/* Authorized Private Section: Owner or Admin ONLY */}
               {canAccessPrivate && (
@@ -484,8 +489,7 @@ export default function ItemDetailsModal({
                   marginBottom: "24px",
                 }}
               >
-                This will remove both the public listing and private verification
-                details.
+                This removes the listing, its proof photo, private details and related ownership claims.
               </p>
               <div
                 style={{

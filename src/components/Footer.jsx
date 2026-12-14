@@ -7,8 +7,7 @@ export default function Footer() {
         <div>
           <h3>LostFound</h3>
           <p>
-            A campus portal for students to report,
-            match, and recover campus belongings.
+            Report lost items and help others recover their belongings.
           </p>
         </div>
         <div>
@@ -29,9 +28,11 @@ export default function Footer() {
           </ul>
         </div>
         <div>
-          <h3>Campus Helpdesk</h3>
-          <p>Email : lostfound-support@campus</p>
-          <p>Office : Student Welfare &amp; Admin Block</p>
+          <h3>Help</h3>
+          <ul>
+            <li><Link to="/about">How LostFound Works</Link></li>
+            <li><Link to="/contact">Contact Us</Link></li>
+          </ul>
         </div>
       </div>
       <hr />

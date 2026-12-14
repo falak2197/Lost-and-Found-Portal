@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import FormInput from "../components/FormInput";
-import SuccessMessage from "../components/SuccessMessage";
 import ErrorMessage from "../components/ErrorMessage";
 import { useAuth } from "../context/AuthContext";
 import { validateLoginForm } from "../utils/validation";
@@ -11,15 +10,13 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const {
-    isVerifiedStudent,
+    isSignedIn,
     authError,
     login,
-    resetPassword,
   } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [successMsg, setSuccessMsg] = useState(location.state?.passwordChanged ? "Password updated. Sign in again." : "");
   const [errorMsg, setErrorMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -29,31 +26,13 @@ export default function Login() {
   const redirectTo = location.state?.from || "/";
 
   useEffect(() => {
-    if (isVerifiedStudent) {
+    if (isSignedIn) {
       navigate(redirectTo, { replace: true });
     }
-  }, [isVerifiedStudent, navigate, redirectTo]);
-
-  const handleForgotPassword = async (e) => {
-    e.preventDefault();
-    setSuccessMsg("");
-    setErrorMsg("");
-    if (!email.trim()) {
-      setErrorMsg("Enter your email address above first, then click Forgot Password.");
-      emailRef.current?.focus();
-      return;
-    }
-    try {
-      await resetPassword(email);
-      setSuccessMsg("If the account exists, check your inbox for a password reset link.");
-    } catch (err) {
-      setErrorMsg(err.message || "Could not verify account email.");
-    }
-  };
+  }, [isSignedIn, navigate, redirectTo]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setSuccessMsg("");
     setErrorMsg("");
 
     const validation = validateLoginForm({ email, password });
@@ -81,13 +60,12 @@ export default function Login() {
           <Link to="/" className="card-logo">
             Lost<span>Found</span>
           </Link>
-          <h2>Campus Portal Login</h2>
+          <h2>Welcome Back</h2>
           <p className="subtitle">
-            Sign in with your confirmed email address.
+            Sign in to manage your reports and claims.
           </p>
 
           <form onSubmit={handleSubmit} noValidate>
-            <SuccessMessage message={successMsg} />
             <ErrorMessage message={errorMsg || authError} />
 
             <FormInput
@@ -116,28 +94,18 @@ export default function Login() {
               placeholder="Enter your password"
             />
 
-            <div className="options">
-              <span className="college-domain-pill">🎓 Campus Account</span>
-              <a
-                href="#forgot-password"
-                className="forgot-password"
-                onClick={handleForgotPassword}
-              >
-                Forgot Password?
-              </a>
-            </div>
 
             <button
               type="submit"
               className="login-submit-btn"
               disabled={submitting}
             >
-              {submitting ? "Verifying & Signing in..." : "Login"}
+              {submitting ? "Signing in..." : "Sign In"}
             </button>
           </form>
 
           <p className="signup-link">
-            New to campus portal? <Link to="/signup">Create an Account</Link>
+            New to LostFound? <Link to="/signup">Create Account</Link>
           </p>
         </div>
       </div>

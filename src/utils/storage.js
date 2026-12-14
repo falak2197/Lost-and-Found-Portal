@@ -3,14 +3,18 @@
 // & Shared Formatting Helpers
 // ============================================================
 
-import { campusEnv } from "./campusEnv.js";
+// Cards never display the uploaded proof photo.
+function placeholder(label, background, color) {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="250">' +
+    '<rect width="100%" height="100%" fill="' + background + '"/>' +
+    '<text x="200" y="135" font-family="sans-serif" font-size="30" text-anchor="middle" fill="' +
+    color + '">' + label + '</text></svg>';
+  return "data:image/svg+xml," + encodeURIComponent(svg);
+}
 
-export const DEFAULT_LOST_PLACEHOLDER =
-  "https://placehold.co/400x250/e8f0fe/2563eb?text=Lost+Item";
-export const DEFAULT_FOUND_PLACEHOLDER =
-  "https://placehold.co/400x250/e8f4f0/16a34a?text=Found+Item";
+export const DEFAULT_LOST_PLACEHOLDER = placeholder("Lost Item", "#e8f0fe", "#2563eb");
+export const DEFAULT_FOUND_PLACEHOLDER = placeholder("Found Item", "#e8f4f0", "#16a34a");
 
-export const ITEM_STATUSES = ["Lost", "Found", "Resolved"];
 
 export const CATEGORY_OPTIONS = [
   { value: "electronics", label: "Electronics" },
@@ -41,17 +45,61 @@ export const CAMPUS_LOCATION_OPTIONS = [
 export const LOST_LOCATION_OPTIONS = CAMPUS_LOCATION_OPTIONS;
 export const FOUND_LOCATION_OPTIONS = CAMPUS_LOCATION_OPTIONS;
 
-export const PORTAL_NAME =
-  (campusEnv?.VITE_PORTAL_NAME || "Campus Lost & Found").trim();
+export const PORTAL_NAME = "Campus Lost & Found";
 
-// Retire the two obsolete demo auth keys without reading or migrating any passwords.
-export function clearLegacyAuth() {
+// New namespace keeps all earlier records untouched.
+export const keys = {
+  users: "lostfound.v1.users",
+  session: "lostfound.v1.session",
+  records: "lostfound.v1.records",
+};
+
+export function readLocal(key, fallback) {
+  let raw;
   try {
-    window.localStorage.removeItem("lf_portal_users");
-    window.localStorage.removeItem("lf_portal_current_user_id");
+    raw = localStorage.getItem(key);
   } catch {
-    // Storage may be blocked. Never fall back to local authentication.
+    throw new Error("Browser storage is unavailable. Enable site storage and retry.");
   }
+  if (raw === null) return fallback;
+  try {
+    const data = JSON.parse(raw);
+    if (key === keys.users && Array.isArray(data) && data.every(u =>
+      typeof u?.id === "string" && typeof u.email === "string" &&
+      typeof u.name === "string" && ["student", "admin"].includes(u.role) &&
+      typeof u.suspended === "boolean" && typeof u.hash === "string" &&
+      typeof u.salt === "string")) return data;
+    if (key === keys.records && ["items", "claims", "reports", "messages"].every(name =>
+      Array.isArray(data?.[name]) && data[name].every(row => typeof row?.id === "string")) &&
+      data.items.every(row => typeof row.itemName === "string" && typeof row.ownerId === "string" &&
+        ["lost", "found"].includes(row.type))) return data;
+  } catch {
+    // Do not replace corrupt data with an empty collection.
+  }
+  throw new Error("Unable to read saved records. Existing data was preserved. Check this browser's site storage.");
+}
+
+export function writeLocal(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    if (error.name === "QuotaExceededError" || error.code === 22) {
+      throw new Error("Browser storage is full. Try a smaller photo or free up space and retry.");
+    }
+    throw new Error("Unable to save in this browser. Check site storage permissions.");
+  }
+}
+
+export function readRecords() {
+  return readLocal(keys.records, { items: [], claims: [], reports: [], messages: [] });
+}
+
+// A single write keeps reports, proof and related state together on quota failure.
+export function updateRecords(change) {
+  const records = readRecords();
+  const result = change(records);
+  writeLocal(keys.records, records);
+  return result;
 }
 
 export function formatDate(dateStr) {

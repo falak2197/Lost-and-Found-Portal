@@ -1,53 +1,107 @@
-import { supabase } from "./supabase";
+import { keys, readLocal, writeLocal } from "../utils/storage";
 import { isValidEmail } from "../utils/campus";
+import { isValidPhone } from "../utils/validation";
 
-const columns = "id,email,name,phone,student_id,department,year,role,suspended,created_at";
+const accounts = () => readLocal(keys.users, []);
+const encode = bytes => btoa(String.fromCharCode(...bytes));
+const iterations = 600000;
 
-function asProfile(row) {
-  return { ...row, uid: row.id, studentId: row.student_id, createdAt: row.created_at };
+async function derive(password, salt) {
+  if (!crypto.subtle) throw new Error("Open LostFound over HTTPS to sign in.");
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password),
+    "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2", hash: "SHA-256", salt, iterations,
+  }, key, 256);
+  return encode(new Uint8Array(bits));
 }
 
-export function editableFields(fields) {
-  return {
-    name: fields.name.trim(),
-    phone: fields.phone.trim(),
-    department: fields.department.trim(),
-    student_id: fields.studentId.trim(),
-    year: fields.year.trim(),
-  };
+function profile({ hash, salt, ...fields }) {
+  return { ...fields, uid: fields.id };
 }
 
-export async function loadProfile(expectedId) {
-  const { data, error } = await supabase.auth.getUser();
-  const identity = data?.user;
-  if (error || !identity || identity.id !== expectedId || !identity.email_confirmed_at ||
-      !isValidEmail(identity.email)) {
-    throw new Error("Confirm your email and sign in again.");
+function editable(fields) {
+  const { name, phone, studentId, department, year } = fields;
+  if (!name?.trim() || !isValidPhone(phone)) throw new Error("Enter a name and valid phone number.");
+  return { name: name.trim(), phone: phone.trim(), studentId: studentId?.trim() || "",
+    department: department?.trim() || "", year: year?.trim() || "" };
+}
+
+function normalize(email) {
+  const clean = email.trim().toLowerCase();
+  if (!isValidEmail(clean)) throw new Error("Enter a valid email address.");
+  return clean;
+}
+
+export async function register(fields) {
+  const email = normalize(fields.email);
+  const details = editable(fields);
+  if (!fields.password || fields.password.length < 6) throw new Error("Use at least six characters.");
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await derive(fields.password, salt);
+  // Read after the asynchronous derivation so concurrent submissions see earlier writes.
+  const users = accounts();
+  if (users.some(u => u.email === email)) throw new Error("This email is already registered.");
+  const account = { ...details, email, id: crypto.randomUUID(), role: "student",
+    suspended: false, createdAt: new Date().toISOString(), salt: encode(salt), hash };
+  writeLocal(keys.users, [...users, account]);
+  return profile(account);
+}
+
+export async function login(address, password) {
+  const email = normalize(address);
+  const account = accounts().find(u => u.email === email);
+  if (!account || await derive(password, Uint8Array.from(atob(account.salt), c => c.charCodeAt(0))) !== account.hash) {
+    throw new Error("Incorrect email or password.");
   }
-  const { data: row, error: dbError } = await supabase.from("profiles")
-    .select(columns).eq("id", expectedId).maybeSingle();
-  if (dbError) throw new Error("Unable to load your campus profile. Try signing in again.");
-  if (!row || row.id !== expectedId || row.email !== identity.email.toLowerCase() ||
-      row.suspended !== false || !["student", "admin"].includes(row.role)) {
-    throw new Error("Profile unavailable or suspended. Contact campus administration.");
+  const current = accounts().find(u => u.id === account.id);
+  if (!current || current.suspended) throw new Error("Account unavailable or suspended.");
+  writeLocal(keys.session, current.id);
+  return profile(current);
+}
+
+export function restoreSession() {
+  let id;
+  try {
+    id = JSON.parse(localStorage.getItem(keys.session));
+  } catch {
+    throw new Error("Could not restore your session. Check browser storage or sign in again.");
   }
-  return { ...asProfile(row), emailVerified: true, profileLoaded: true };
+  if (!id) return null;
+  const account = accounts().find(u => u.id === id);
+  return account && !account.suspended ? profile(account) : null;
 }
 
-export async function saveProfile(id, fields) {
-  const { data, error } = await supabase.from("profiles")
-    .update(editableFields(fields)).eq("id", id).select(columns).single();
-  if (error) throw new Error("Unable to update your profile. Check your details and access.");
-  return asProfile(data);
+export function logout() {
+  localStorage.removeItem(keys.session);
 }
 
-export async function listProfiles() {
-  const { data, error } = await supabase.from("profiles").select(columns).order("created_at", { ascending: false });
-  if (error) throw new Error("Could not load campus accounts.");
-  return data.map(asProfile);
+export function requireUser(admin = false) {
+  const user = restoreSession();
+  if (!user) throw new Error("Authentication required.");
+  if (admin && user.role !== "admin") throw new Error("Admin authorization required.");
+  return user;
 }
 
-export async function suspendStudent(id, suspended) {
-  const { error } = await supabase.rpc("set_student_suspended", { target_id: id, new_state: suspended });
-  if (error) throw new Error("Unable to update this student's access.");
+export function saveProfile(fields) {
+  const user = requireUser();
+  const users = accounts();
+  const account = users.find(u => u.id === user.id);
+  Object.assign(account, editable({ ...account, ...fields }));
+  writeLocal(keys.users, users);
+  return profile(account);
+}
+
+export function listProfiles() {
+  requireUser(true);
+  return accounts().map(profile);
+}
+
+export function suspendStudent(id, suspended) {
+  requireUser(true);
+  const users = accounts();
+  const student = users.find(u => u.id === id && u.role === "student");
+  if (!student) throw new Error("Student not found.");
+  student.suspended = Boolean(suspended);
+  writeLocal(keys.users, users);
 }

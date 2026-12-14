@@ -177,7 +177,7 @@ export function validateSignupForm({
   if (!terms) {
     return {
       valid: false,
-      error: "Please accept the Campus Portal Terms & Conditions to create an account.",
+      error: "Please agree to the reporting guidelines to create an account.",
       field: "terms",
     };
   }

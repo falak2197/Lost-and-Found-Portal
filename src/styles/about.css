@@ -163,33 +163,6 @@
   line-height: 1.7;
 }
 
-/* MISSION */
-.about-page .mission-section {
-  width: 90%;
-  max-width: 1000px;
-  margin: 80px auto;
-  text-align: center;
-}
-
-.about-page .mission-content {
-  background: #fff;
-  padding: 52px 42px;
-  border-radius: 18px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
-}
-
-.about-page .mission-content h2 {
-  margin-bottom: 22px;
-}
-
-.about-page .mission-content p {
-  max-width: 800px;
-  margin: 0 auto 16px;
-  color: #555;
-  font-size: 15px;
-  line-height: 1.8;
-}
-
 /* WHY SECTION */
 .about-page .why-section {
   width: 90%;
@@ -345,10 +318,6 @@
     grid-template-columns: 1fr;
   }
 
-  .about-page .mission-content {
-    padding: 40px 22px;
-  }
-
   .about-page .cta {
     padding: 45px 18px;
   }
@@ -373,21 +342,12 @@
   }
 
   .about-page .about-section,
-  .about-page .why-section,
-  .about-page .mission-section {
+  .about-page .why-section {
     width: 92%;
   }
 
   .about-page .about-card {
     padding: 30px 18px;
-  }
-
-  .about-page .mission-content {
-    padding: 30px 18px;
-  }
-
-  .about-page .mission-content p {
-    font-size: 14px;
   }
 
   .about-page .cta-buttons {

@@ -60,7 +60,7 @@ export default function Contact() {
     try {
       const saved = await saveContactMessage(contactMessage);
       setSuccessMsg(
-        `✅ Thank you, ${saved.name}! Your message was saved in the campus admin inbox.`
+        `✅ Thank you, ${saved.name}! Your message was saved in the admin inbox.`
       );
       setSubject("");
       setMessage("");
@@ -80,9 +80,9 @@ export default function Contact() {
 
       <section className="contact-hero">
         <div className="contact-hero-content">
-          <h1>Campus Helpdesk &amp; Contact</h1>
+          <h1>Contact Us</h1>
           <p>
-            Sign in to send a message to campus administrators.
+            Need help with a listing or an ownership claim?
           </p>
         </div>
       </section>
@@ -92,28 +92,27 @@ export default function Contact() {
           <div className="contact-info">
             <h2>Get In Touch</h2>
             <p className="info-intro">
-              If you have questions about email verification, suspicious
-              listings, or item recovery, contact the campus Lost &amp; Found desk.
+              Include enough detail to help the administrator find your report.
             </p>
             <div className="info-card">
               <div className="info-icon">📧</div>
               <div>
-                <h3>Campus Helpdesk</h3>
-                <p>lostfound-support@campus</p>
+                <h3>Report details</h3>
+                <p>Include the item name and date.</p>
               </div>
             </div>
             <div className="info-card">
               <div className="info-icon">🏛️</div>
               <div>
-                <h3>Campus Office</h3>
-                <p>Student Welfare &amp; Admin Block</p>
+                <h3>Location</h3>
+                <p>Mention where you lost or found it.</p>
               </div>
             </div>
             <div className="info-card">
               <div className="info-icon">🔒</div>
               <div>
-                <h3>Privacy First</h3>
-                <p>Campus admin inbox</p>
+                <h3>Privacy</h3>
+                <p>Leave out passwords and ID numbers.</p>
               </div>
             </div>
           </div>
@@ -121,7 +120,7 @@ export default function Contact() {
           <div className="contact-form-card">
             <h2>Send a Message</h2>
             <p className="form-subtitle">
-              Messages are available to campus administrators for review.
+              Messages go to the admin inbox in this browser only.
             </p>
 
             <form onSubmit={handleSubmit} noValidate>

@@ -24,7 +24,6 @@ const LostItems = lazy(() => import("./pages/LostItems"));
 const FoundItems = lazy(() => import("./pages/FoundItems"));
 const ReportLost = lazy(() => import("./pages/ReportLost"));
 const ReportFound = lazy(() => import("./pages/ReportFound"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Login = lazy(() => import("./pages/Login"));
 const Signup = lazy(() => import("./pages/Signup"));
 const Contact = lazy(() => import("./pages/Contact"));
@@ -45,9 +44,8 @@ function ScrollToTopAndTitle() {
       "/found-items": "Found Items | Campus Lost & Found Portal",
       "/report-lost": "Report Lost Item | Campus Lost & Found Portal",
       "/report-found": "Report Found Item | Campus Lost & Found Portal",
-      "/reset-password": "Reset Password | Campus Lost & Found Portal",
-      "/login": "Campus Portal Login | Campus Lost & Found Portal",
-      "/signup": "Student Sign Up | Campus Lost & Found Portal",
+      "/login": "Sign In | Campus Lost & Found Portal",
+      "/signup": "Create Account | Campus Lost & Found Portal",
       "/contact": "Contact | Campus Lost & Found Portal",
       "/profile": "My Profile | Campus Lost & Found Portal",
       "/admin": "Admin Dashboard | Campus Lost & Found Portal",
@@ -64,15 +62,15 @@ function ScrollToTopAndTitle() {
   return null;
 }
 
-function VerifiedStudentRoute() {
-  const { authLoading, isVerifiedStudent } = useAuth();
+function SignedInRoute() {
+  const { authLoading, isSignedIn } = useAuth();
   const location = useLocation();
 
   if (authLoading) {
     return <LoadingSpinner fullScreen />;
   }
 
-  if (!isVerifiedStudent) {
+  if (!isSignedIn) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
 
@@ -80,14 +78,14 @@ function VerifiedStudentRoute() {
 }
 
 function AdminRoute({ children }) {
-  const { authLoading, isVerifiedStudent, isAdmin } = useAuth();
+  const { authLoading, isSignedIn, isAdmin } = useAuth();
   const location = useLocation();
 
   if (authLoading) {
     return <LoadingSpinner fullScreen />;
   }
 
-  if (!isVerifiedStudent) {
+  if (!isSignedIn) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
 
@@ -126,12 +124,11 @@ export default function App() {
               <Route path="/" element={<Home />} />
               <Route path="/about" element={<About />} />
               <Route path="/contact" element={<Contact />} />
-              <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/loading" element={<Loading />} />
 
-              <Route element={<VerifiedStudentRoute />}>
+              <Route element={<SignedInRoute />}>
                 <Route path="/lost-items" element={<LostItems />}>
                   <Route path=":itemId" element={<ReportRoute type="lost" />} />
                   <Route path=":itemId/edit" element={<ReportRoute type="lost" editing />} />

@@ -11,9 +11,9 @@ export default function About() {
 
       <section className="about-hero">
         <div className="about-hero-content">
-          <h1>About Campus LostFound</h1>
+          <h1>About LostFound</h1>
           <p>
-            A campus portal that separates listing and contact details while helping students reunite with lost belongings.
+            LostFound helps students report missing belongings and return found items.
           </p>
         </div>
       </section>
@@ -21,27 +21,24 @@ export default function About() {
       <section className="about-section">
         <div className="about-content">
           <div className="about-text">
-            <h2>How does the portal protect your privacy?</h2>
+            <h2>Privacy and saved data</h2>
             <p>
-              Traditional lost &amp; found boards publicly reveal exact brands,
-              serial numbers, photos, and phone numbers — making misuse and spam
-              easy.
+              Accounts, reports, photos, claims and messages stay in this browser profile. They do not sync across devices.
             </p>
             <p>
-              People from any campus can join. Email confirmation proves access to an inbox, not university affiliation.
+              Clearing site data removes your records. Anyone with access to browser storage can read or change them. Avoid sensitive information.
             </p>
             <p>
-              Our Similar Item Finder compares lost and found reports locally
+              Our Similar Item Finder compares lost and found reports
               by name, category, location, and date so students can spot matches
               quickly.
             </p>
           </div>
           <div className="about-card">
             <div className="about-icon">🛡️</div>
-            <h3>Protected Verification Details</h3>
+            <h3>Separate Proof Details</h3>
             <p>
-              Private serial numbers, scratches, and photos are stored
-              separately from public listings and displayed to owners and admins through the portal.
+              The report owner and administrators can view identifying details and photos in the report.
             </p>
           </div>
         </div>
@@ -55,9 +52,9 @@ export default function About() {
         <div className="how-cards">
           <div className="how-card">
             <div className="step-number">1</div>
-            <h3>Confirm Your Email</h3>
+            <h3>Create an Account</h3>
             <p>
-              Register with your email and follow the confirmation link in your inbox.
+              Use your personal or campus email address.
             </p>
           </div>
           <div className="how-card">
@@ -88,25 +85,24 @@ export default function About() {
       </section>
 
       <section className="why-section">
-        <h2>Security Built In</h2>
+        <h2>Managing Your Reports</h2>
         <div className="why-cards">
           <div className="why-card">
-            <h3>🎓 Email Confirmation</h3>
+            <h3>🎓 Your Account</h3>
             <p>
-              Sign in with a confirmed email to browse and submit reports across campuses.
+              Use the same browser profile and site address to see your reports.
             </p>
           </div>
           <div className="why-card">
-            <h3>🔐 Privacy Isolation</h3>
+            <h3>🔐 Listing Privacy</h3>
             <p>
-              Public listings are strictly separated from private verification
-              details and contact records.
+              Listing cards omit photos, identifying marks and contact details.
             </p>
           </div>
           <div className="why-card">
             <h3>🏛️ Admin Moderation</h3>
             <p>
-              Portal admins can review suspicious listings, verify disputes, and
+              Administrators can review flagged listings and
               manage resolved reports.
             </p>
           </div>
@@ -116,7 +112,7 @@ export default function About() {
       <section className="cta">
         <h2>Ready to Get Started?</h2>
         <p>
-          Report a lost item, report something you found, or browse local
+          Report a lost item, report something you found, or browse active
           campus listings.
         </p>
         <div className="cta-buttons">

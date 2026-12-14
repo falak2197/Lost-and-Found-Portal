@@ -8,7 +8,7 @@ import {
   useRef,
   useMemo,
 } from "react";
-import { listItems, createReport, privateDetails, deleteReport, resolveReport, editReport } from "../services/items";
+import { listClaims, submitClaim, reviewClaim, listItems, createReport, privateDetails, deleteReport, resolveReport, editReport } from "../services/items";
 import { adminOverview, reportListing, review, sendMessage } from "../services/moderation";
 import { suspendStudent } from "../services/profiles";
 import { useAuth } from "./AuthContext";
@@ -49,8 +49,9 @@ export function ItemProvider({ children }) {
 }
 
 const ItemDataProvider = memo(function ItemDataProvider({ children, showToast }) {
-  const { user, isVerifiedStudent, isAdmin } = useAuth();
+  const { user, isSignedIn, isAdmin } = useAuth();
 
+  const [claims, setClaims] = useState([]);
   const [allItems, setAllItems] = useState([]);
   const [loadingItems, setLoadingItems] = useState(true);
   const [itemsError, setItemsError] = useState("");
@@ -58,7 +59,7 @@ const ItemDataProvider = memo(function ItemDataProvider({ children, showToast })
   const uid = user?.uid;
 
   const loadItems = useCallback(async () => {
-    if (!uid || !isVerifiedStudent) return;
+    if (!uid || !isSignedIn) return;
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
@@ -66,21 +67,27 @@ const ItemDataProvider = memo(function ItemDataProvider({ children, showToast })
     setItemsError("");
     try {
       const items = await listItems(controller.signal);
-      if (!controller.signal.aborted) setAllItems(items);
+      if (!controller.signal.aborted) {
+        setClaims(listClaims() || []);
+        setAllItems(items);
+      }
     } catch (error) {
       if (!controller.signal.aborted) setItemsError(error.message || "Unable to load reports.");
     } finally {
       if (!controller.signal.aborted) setLoadingItems(false);
     }
-  }, [uid, isVerifiedStudent]);
+  }, [uid, isSignedIn]);
 
   useEffect(() => {
     setAllItems([]);
+    setClaims([]);
     loadItems();
     window.addEventListener("focus", loadItems);
+    window.addEventListener("storage", loadItems);
     return () => {
       pending.current?.abort();
       window.removeEventListener("focus", loadItems);
+      window.removeEventListener("storage", loadItems);
     };
   }, [loadItems]);
 
@@ -88,13 +95,13 @@ const ItemDataProvider = memo(function ItemDataProvider({ children, showToast })
   const foundItems = useMemo(() => allItems.filter(item => item.type === "found"), [allItems]);
   const myItems = useMemo(() => allItems.filter(item => item.ownerId === uid), [allItems, uid]);
 
-  // UI checks give immediate feedback. Postgres RLS authorizes each request.
+  // Local service methods repeat the UI checks before writing.
   const requireItemAccess = useCallback(id => {
-    if (!uid || !isVerifiedStudent) throw new Error("Authentication required.");
+    if (!uid || !isSignedIn) throw new Error("Authentication required.");
     const item = allItems.find(entry => entry.id === id);
     if (!item) throw new Error("Item not found.");
     if (!isAdmin && item.ownerId !== uid) throw new Error("Unauthorized: Owner or admin required.");
-  }, [uid, isVerifiedStudent, allItems, isAdmin]);
+  }, [uid, isSignedIn, allItems, isAdmin]);
 
   const getPrivateItemDetails = useCallback(async id => {
     requireItemAccess(id);
@@ -102,7 +109,7 @@ const ItemDataProvider = memo(function ItemDataProvider({ children, showToast })
   }, [requireItemAccess]);
 
   async function addItemReport(type, fields) {
-    if (!isVerifiedStudent) throw new Error("Sign in to submit a report.");
+    if (!isSignedIn) throw new Error("Sign in to submit a report.");
     const created = await createReport(type, fields);
     await loadItems();
     return created;
@@ -127,9 +134,9 @@ const ItemDataProvider = memo(function ItemDataProvider({ children, showToast })
     await suspendStudent(id, suspended);
   }
 
-  async function updateModerationReport(id, status, itemId, flagged) {
+  async function updateModerationReport(id, status, flagged) {
     if (!isAdmin) throw new Error("Admin authorization required.");
-    await review(id, status, uid, itemId, flagged);
+    await review(id, status, flagged);
     await loadItems();
   }
 
@@ -137,6 +144,15 @@ const ItemDataProvider = memo(function ItemDataProvider({ children, showToast })
     <ItemContext.Provider
       value={{
         allItems,
+        claims,
+        submitClaim: async (id, reason) => {
+          submitClaim(id, reason);
+          await loadItems();
+        },
+        reviewClaim: async (id, accept) => {
+          reviewClaim(id, accept);
+          await loadItems();
+        },
         lostItems,
         foundItems,
         myItems,

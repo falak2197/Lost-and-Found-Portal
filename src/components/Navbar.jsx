@@ -5,7 +5,7 @@ import { useItems } from "../context/ItemContext";
 
 export default function Navbar() {
   const navigate = useNavigate();
-  const { user, isVerifiedStudent, isAdmin, logout } = useAuth();
+  const { user, isSignedIn, isAdmin, logout } = useAuth();
   const { showToast } = useItems();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -88,7 +88,7 @@ export default function Navbar() {
         </ul>
 
         <div id="account-links" className={`buttons ${menuOpen ? "mobile-open" : "mobile-hidden"}`}>
-          {isVerifiedStudent && user ? (
+          {isSignedIn && user ? (
             <>
               <Link
                 to="/profile"
@@ -100,11 +100,11 @@ export default function Navbar() {
                   👤 <span>{user.name ? user.name.split(" ")[0] : "Student"}</span>
                 </span>
                 <span
-                  className={`college-verified-badge ${
+                  className={`account-role ${
                     isAdmin ? "admin-role-badge" : ""
                   }`}
                 >
-                  {isAdmin ? "🛡️ Campus Admin" : "✓ Email confirmed"}
+                  {isAdmin ? "🛡️ Admin" : "Student"}
                 </span>
               </Link>
               <button

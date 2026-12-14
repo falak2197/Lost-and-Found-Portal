@@ -1,115 +1,101 @@
-﻿import { supabase } from "../src/services/supabase";
-import { listItems, createReport, privateDetails, editReport, deleteReport, resolveReport } from "../src/services/items";
-import { review, reportListing, sendMessage } from "../src/services/moderation";
+import { mockSession } from "./mockSession";
+import { keys } from "../src/utils/storage";
+import { createReport, listItems, editReport, deleteReport, resolveReport, privateDetails,
+  submitClaim, listClaims, reviewClaim } from "../src/services/items";
+import { adminOverview, reportListing, review, sendMessage } from "../src/services/moderation";
+import { logout } from "../src/services/profiles";
 
-const row = { id: "one", owner_id: "student", item_name: "Watch", type: "lost" };
-const fields = {
-  itemName: "Watch", category: "jewellery", location: "Library", date: "2025-02-01",
-  description: "Gold", identifyingMarks: "chip", contactName: "Student",
-  contactEmail: "student@chitkara.edu.in", contactPhone: "123456789",
-};
-const bucket = { list: jest.fn(), remove: jest.fn(), upload: jest.fn(), createSignedUrl: jest.fn() };
-const response = (rows, status = 200) => ({ ok: status < 400, status, json: async () => rows });
-const payload = i => JSON.parse(fetch.mock.calls[i][1].body);
-const originalFetch = global.fetch;
+const fields = { itemName: "Watch", category: "jewellery", location: "Library", date: "2025-02-01",
+  description: "Gold", identifyingMarks: "chip", contactName: "Student", imageData: "data:image/jpeg;base64,AA==",
+  contactEmail: "student@gmail.com", contactPhone: "123456789" };
+beforeEach(() => mockSession("owner"));
 
-beforeEach(() => {
-  supabase.auth.getSession.mockResolvedValue({ data: { session: { access_token: "mock" } } });
-  supabase.storage.from.mockReturnValue(bucket);
-  bucket.list.mockResolvedValue({ data: [{ name: "proof.jpg" }] });
-  global.fetch = jest.fn();
-});
-afterEach(() => { global.fetch = originalFetch; });
-
-test("GET pages include older reports and use the active session", async () => {
-  fetch.mockResolvedValueOnce(response(Array(200).fill(row))).mockResolvedValueOnce(response([row]));
-  const rows = await listItems();
-  expect(rows).toHaveLength(201);
-  expect(rows[0]).toMatchObject({ ownerId: "student", itemName: "Watch" });
-  const [url, options] = fetch.mock.calls[1];
-  expect(url.pathname).toBe("/rest/v1/items");
-  expect(url.searchParams.get("offset")).toBe("200");
-  expect(options.headers.Authorization).toBe("Bearer mock");
-  expect(options.method).toBe("GET");
+test.each(["lost", "found"])("%s CRUD keeps private proof out of public results", async type => {
+  const { id } = await createReport(type, fields);
+  expect((await listItems())[0]).not.toHaveProperty("proof");
+  expect(JSON.stringify(await listItems())).not.toContain(fields.contactEmail);
+  await editReport(id, { ...fields, itemName: "Ring", ownerId: "other", status: "Resolved" });
+  expect((await listItems())[0]).toMatchObject({ itemName: "Ring", ownerId: "owner" });
+  expect(await privateDetails(id)).toMatchObject({ privateImageUrl: fields.imageData });
+  await resolveReport(id);
+  expect((await listItems())[0].status).toBe("Resolved");
+  await deleteReport(id);
+  expect(await listItems()).toEqual([]);
+  await expect(privateDetails(id)).rejects.toThrow(/not found/);
 });
 
-test("POST separates public fields, proof and private photo", async () => {
-  fetch.mockResolvedValueOnce(response([row])).mockResolvedValueOnce(response(null, 201))
-    .mockResolvedValueOnce({ blob: async () => new Blob() });
-  bucket.upload.mockResolvedValue({ error: null });
-  await createReport("lost", { ...fields, imageData: "data:image/jpeg;base64,AA==" });
-  expect(payload(0)).toEqual({ item_name: "Watch", category: "jewellery", location: "Library",
-    date: fields.date, description: "Gold", location_code: null, time: null, type: "lost", status: "Lost" });
-  expect(fetch.mock.calls[1][0].pathname).toBe("/rest/v1/item_private_details");
-  expect(payload(1)).toMatchObject({ item_id: "one", identifying_marks: "chip" });
-  expect(supabase.storage.from).toHaveBeenCalledWith("item-proofs");
-  expect(bucket.upload).toHaveBeenCalledWith("one/proof.jpg", expect.any(Blob), { contentType: "image/jpeg" });
+test("unrelated peer cannot read proof or change a listing", async () => {
+  const { id } = await createReport("found", fields);
+  mockSession("peer");
+  for (const action of [editReport, deleteReport, resolveReport, privateDetails]) {
+    await expect(action(id, fields)).rejects.toThrow(/Unauthorized/);
+  }
+  logout();
+  await expect(listItems()).rejects.toThrow(/Authentication/);
 });
 
-test("private write failure compensates with DELETE", async () => {
-  fetch.mockResolvedValueOnce(response([row])).mockResolvedValueOnce(response(null, 403))
-    .mockResolvedValueOnce(response([row]));
-  await expect(createReport("lost", fields)).rejects.toThrow(/Access denied/);
-  expect(fetch.mock.calls.map(call => call[1].method)).toEqual(["POST", "POST", "DELETE"]);
+test("claim review closes competing claims and resolves the item", async () => {
+  const { id } = await createReport("found", fields);
+  expect(() => submitClaim(id, "a mark")).toThrow();
+  mockSession("peer");
+  submitClaim(id, "a scratch");
+  const claim = listClaims()[0];
+  expect(() => submitClaim(id, "again")).toThrow(/already/);
+  expect(() => reviewClaim(claim.id, true)).toThrow(/Unauthorized/);
+  mockSession("second");
+  expect(listClaims()).toHaveLength(0);
+  submitClaim(id, "another mark");
+  mockSession("owner");
+  reviewClaim(claim.id, true);
+  expect(listClaims().map(c => c.status)).toEqual(["Closed", "Accepted"]);
+  expect((await listItems())[0].status).toBe("Resolved");
+  await deleteReport(id);
+  expect(listClaims()).toHaveLength(0);
 });
 
-test("failed photo upload removes incomplete listing", async () => {
-  fetch.mockResolvedValueOnce(response([row])).mockResolvedValueOnce(response(null, 201))
-    .mockResolvedValueOnce({ blob: async () => new Blob() }).mockResolvedValueOnce(response([row]));
-  bucket.list.mockResolvedValue({ data: [] });
-  bucket.upload.mockResolvedValue({ error: new Error("upload") });
-  await expect(createReport("lost", { ...fields, imageData: "data:image/jpeg;base64,AA==" })).rejects.toThrow(/upload/);
-  expect(fetch.mock.calls[3][1].method).toBe("DELETE");
+test("rejection preserves active report and claimant history", async () => {
+  const { id } = await createReport("found", fields);
+  mockSession("peer");
+  submitClaim(id, "a scratch");
+  mockSession("admin", { role: "admin" });
+  reviewClaim(listClaims()[0].id, false);
+  mockSession("peer");
+  expect(listClaims()[0].status).toBe("Rejected");
+  expect((await listItems())[0].status).toBe("Found");
 });
 
-test("PATCH changes public fields and resolves without spoofing the owner", async () => {
-  fetch.mockResolvedValue(response([row]));
-  await editReport(row.id, { ...fields, ownerId: "other", status: "Resolved" });
-  expect(fetch.mock.calls[0][1].method).toBe("PATCH");
-  expect(payload(0)).not.toHaveProperty("owner_id");
-  expect(payload(0)).not.toHaveProperty("contact_email");
-  expect(payload(0)).not.toHaveProperty("status");
-  await resolveReport(row.id);
-  expect(payload(1)).toEqual({ status: "Resolved" });
-  expect(fetch.mock.calls[1][0].searchParams.get("id")).toBe("eq.one");
+test("contact messages, flags and staff decisions persist", async () => {
+  const { id } = await createReport("lost", fields);
+  mockSession("peer");
+  await sendMessage({ name: "Peer", email: fields.contactEmail, subject: "Report", message: "Please help me." });
+  await reportListing({ itemId: id, reason: "Duplicate listing" });
+  await expect(adminOverview()).rejects.toThrow(/Admin/);
+  mockSession("staff", { role: "admin" });
+  const data = await adminOverview();
+  expect(data.contactMessages[0].senderId).toBe("peer");
+  await review(data.moderationReports[0].id, "Reviewed", true);
+  expect((await listItems())[0].flagged).toBe(true);
+  expect((await adminOverview()).moderationReports[0].status).toBe("Reviewed");
 });
 
-test("zero matching rows are not successful edits", async () => {
-  fetch.mockResolvedValue(response([]));
-  await expect(editReport("missing", fields)).rejects.toThrow(/not found/);
+test("quota failure preserves the last successful snapshot including the image", async () => {
+  const { id } = await createReport("lost", fields);
+  const before = localStorage.getItem(keys.records);
+  jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("Quota", "QuotaExceededError");
+  });
+  await expect(createReport("found", fields)).rejects.toThrow(/storage is full/i);
+  await expect(deleteReport(id)).rejects.toThrow(/storage is full/i);
+  expect(localStorage.getItem(keys.records)).toBe(before);
 });
 
-test("proof is short-lived and removed before the listing", async () => {
-  fetch.mockResolvedValueOnce(response([{ contact_name: "Student" }])).mockResolvedValueOnce(response([row]));
-  bucket.createSignedUrl.mockResolvedValue({ data: { signedUrl: "temporary" } });
-  bucket.remove.mockResolvedValue({ error: null });
-  expect(await privateDetails("one")).toMatchObject({ contactName: "Student", privateImageUrl: "temporary" });
-  expect(bucket.createSignedUrl).toHaveBeenCalledWith("one/proof.jpg", 60);
-  await deleteReport("one");
-  expect(bucket.remove.mock.invocationCallOrder[0]).toBeLessThan(fetch.mock.invocationCallOrder[1]);
-  expect(fetch.mock.calls[1][1].method).toBe("DELETE");
+test.each(["invalid", "null", "{}", "[]"])("malformed local records are preserved: %s", async raw => {
+  localStorage.setItem(keys.records, raw);
+  await expect(createReport("lost", fields)).rejects.toThrow(/preserved/);
+  expect(localStorage.getItem(keys.records)).toBe(raw);
 });
 
-test("failed proof removal retains the report", async () => {
-  bucket.remove.mockResolvedValue({ error: new Error("failed") });
-  await expect(deleteReport("one")).rejects.toThrow(/kept/);
-  expect(fetch).not.toHaveBeenCalled();
-});
-
-test("session required even if obsolete local reports exist", async () => {
-  localStorage.setItem("lf_portal_items", JSON.stringify([row]));
-  supabase.auth.getSession.mockResolvedValue({ data: { session: null } });
-  await expect(listItems()).rejects.toThrow(/sign in/);
-  expect(fetch).not.toHaveBeenCalled();
-});
-
-test("moderation and inbox use protected endpoints and omit caller-supplied roles", async () => {
-  fetch.mockResolvedValue(response([row]));
-  await reportListing({ itemId: "one", reportedUserId: "student", reason: "Review this" });
-  await review("r1", "Reviewed", "staff", "one", true);
-  await sendMessage({ name: "Student", email: fields.contactEmail, subject: "Item", message: "Please help", sender_id: "fake" });
-  expect(payload(0)).toEqual({ item_id: "one", reported_user_id: "student", reason: "Review this" });
-  expect(payload(1)).toEqual({ flagged: true });
-  expect(payload(2)).toEqual({ status: "Reviewed", reviewed_by: "staff" });
-  expect(payload(3)).not.toHaveProperty("sender_id");
+test("rejects invalid reports before saving", async () => {
+  await expect(createReport("found", { ...fields, date: "2100-10-10" })).rejects.toThrow(/date/);
+  expect(await listItems()).toHaveLength(0);
 });
