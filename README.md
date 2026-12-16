@@ -50,13 +50,23 @@ setupAdmin("operator@example.org")
 
 Sign in again and open `/admin`. The utility promotes one existing active account and refuses a second administrator. It is outside the production bundle. The role applies only to that browser profile and origin. This is a convenience for evaluation, not an access control boundary.
 
+## Administrator workspace
+
+Open `/admin` after setup. Use the sidebar to inspect accounts, lost and found reports, claims, moderation flags, messages, announcements, analytics and activity. The overview counts actual records. Recovery percentage is resolved reports divided by all reports, including archived reports. Active listings exclude resolved and archived records. Analytics filters use creation dates in campus time. Claim approval is stored as `Accepted` for compatibility.
+
+- Suspension is reversible. Removing an account permanently revokes its sign-in. Historical reports, evidence, claims and correspondence retain their original identifiers and may still contain personal information. Re-registering does not reclaim them.
+- Archive hides a report until restoration. Deleting a report removes its proof and claims. Accepting a claim resolves the item and closes competing claims.
+- Contact still requires sign-in. Replies use the sender account ID, never the editable email address. Unlinked records can be managed without replying. The bell shows account notifications. Signed-in users see live announcements on Home. Important announcements also appear in the bell. Publication and expiry dates are inclusive.
+- Data Management exports reports, messages and analytics as CSV. Version 1 JSON includes reports with proof, claims, flags, messages with notes and replies, announcements and notifications. Protect these unencrypted files. Use only trusted backups from the same browser accounts. Restore validates and replaces those collections together after confirmation. It does not restore accounts, sessions or activity history. Export current records first. Deleted account IDs are not reassigned.
+- Logs are editable browser records. An export log records the download request, not completion by the browser. Compact display applies until you leave the workspace.
+
 ## Storage and security limits
 
 **Browser authentication is a classroom demonstration.** The browser derives a 256-bit PBKDF2-SHA-256 hash using 600,000 iterations and a fresh 16-byte random salt per account. The portal stores no plaintext password. This does not encrypt reports or protect against someone with browser storage access. Never reuse a personal password. Users can inspect or modify local data, roles and session IDs.
 
 - `lostfound.v1.users` stores profiles, account states, roles, salts and hashes.
 - `lostfound.v1.session` stores one active local account ID. Tabs on the same origin share the session.
-- `lostfound.v1.records` stores reports, proof, claims, moderation records and inbox messages in one snapshot. Failed writes leave the previous snapshot in place. Smaller photos help when quota is low. Concurrent tab writes may conflict.
+- `lostfound.v1.records` stores reports, proof, claims, moderation records, inbox messages, announcements, notifications and activity history in one snapshot. Failed writes leave the previous snapshot in place. Smaller photos help when quota is low. Concurrent tab writes may conflict.
 
 The portal leaves older storage keys untouched. There is no automatic import, backup or synchronization. Different devices, profiles, protocols, domains and ports have separate data. Clearing site data or ending a private session can lose all records. Browser storage limits vary. This architecture is unsuitable for a real multi-user campus service.
 

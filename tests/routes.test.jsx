@@ -17,6 +17,40 @@ function open(path, uid = "owner") {
   render(<App />);
 }
 
+test("the dashboard counts active listings and only the signed-in owner's active reports", async () => {
+  items.listItems.mockResolvedValueOnce([
+    item,
+    { ...item, id: "two", ownerId: "peer", type: "found", status: "Found" },
+    { ...item, id: "three", ownerId: "peer" },
+    { ...item, id: "four", status: "Resolved" },
+  ]);
+  open("/");
+  expect(await screen.findByRole("link", { name: "Lost Items 2" })).toHaveAttribute("href", "/lost-items");
+  expect(screen.getByRole("link", { name: "Found Items 1" })).toHaveAttribute("href", "/found-items");
+  expect(screen.getByRole("link", { name: "My Reports 1" })).toHaveAttribute("href", "/profile");
+});
+
+test("the public homepage uses top navigation without an admin sidebar", async () => {
+  open("/", null);
+  expect(await screen.findByRole("link", { current: "page" })).toHaveAccessibleName("Home");
+  expect(screen.queryByRole("button", { name: "Collapse sidebar" })).not.toBeInTheDocument();
+  expect(screen.getByAltText("Lost and Found illustration")).toBeInTheDocument();
+  expect(screen.queryByText("Active reports")).not.toBeInTheDocument();
+});
+
+test("the admin sidebar can collapse and expand without changing the active route", async () => {
+  mockSession("staff", { role: "admin" });
+  open("/admin", null);
+  const toggle = await screen.findByRole("button", { name: "Collapse sidebar" });
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAccessibleName("Expand sidebar");
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName("Overview");
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByText("Active reports")).toBeInTheDocument();
+});
+
 test("public signup offers only the reporting agreement and no role selection", async () => {
   open("/signup", null);
   expect(await screen.findByRole("heading", { name: "Create Account" })).toBeInTheDocument();

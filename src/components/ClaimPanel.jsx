@@ -36,6 +36,7 @@ export default function ClaimPanel({ item }) {
         <div key={claim.id}>
           <p><strong>{claim.claimantName}</strong> - {claim.status}</p>
           <p>{claim.reason}</p>
+          {claim.note && <p>Decision note: {claim.note}</p>}
           {review && claim.status === "Pending" && claim.claimantId !== user.uid && (
             <div className="modal-actions-row">
               <button className="modal-primary-btn" disabled={busy}

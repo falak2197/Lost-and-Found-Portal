@@ -1057,3 +1057,41 @@ html { scroll-padding-top: 6rem; }
   .user-greeting-link { justify-content: center; }
   .modal-actions-row > * { flex: 1 1 100%; text-align: center; }
 }
+
+/* Account notifications and published notices */
+.alerts-toggle, .bulletin button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 8px;
+  color: #1d4ed8;
+  background: #eef4ff;
+  cursor: pointer;
+}
+.alerts-toggle b {
+  position: absolute;
+  right: 0;
+  top: 0;
+  padding: 1px 5px;
+  color: white;
+  background: #b91c1c;
+  font-size: 11px;
+  border-radius: 12px;
+}
+.alert-row { padding: 14px 0; border-bottom: 1px solid #e5e7eb; white-space: pre-wrap; }
+.alert-row small { color: #1d4ed8; font-weight: 600; }
+.bulletin {
+  width: 90%;
+  max-width: 1200px;
+  margin: 24px auto;
+  padding: 20px;
+  background: white;
+  border-left: 5px solid #f59e0b;
+  border-radius: 10px;
+}
+.bulletin button { float: right; }
+.bulletin p { white-space: pre-wrap; }
+.bulletin h2 { font-size: 20px; color: #1d4ed8; }

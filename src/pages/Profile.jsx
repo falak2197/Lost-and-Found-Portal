@@ -249,7 +249,7 @@ export default function Profile() {
           <section className="portal-card">
             <h2>My ownership claims</h2>
             {claims.filter(c => c.claimantId === user?.uid).map(c => (
-              <p key={c.id}>{c.itemName} - {c.status}</p>
+              <p key={c.id}>{c.itemName} - {c.status}{c.note && " - " + c.note}</p>
             ))}
           </section>
         )}

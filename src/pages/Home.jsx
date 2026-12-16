@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import Updates from "../components/Updates";
+import { useItems } from "../context/ItemContext";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useAuth } from "../context/AuthContext";
@@ -9,11 +11,15 @@ import "../styles/home.css";
 export default function Home() {
   const { isSignedIn, user } = useAuth();
 
+  const { lostItems, foundItems, myItems, loadingItems, itemsError } = useItems();
+  const active = items => items.filter(item => item.status !== "Resolved").length;
+
   return (
     <div className="home-page">
       <Navbar />
       <main id="content" tabIndex={-1}>
 
+      {isSignedIn && <Updates key={user.id} notices />}
       <section className="hero">
         <div className="hero-text">
           <span className="campus-pill">🎓 {PORTAL_NAME} — Campus Accounts</span>
@@ -113,10 +119,13 @@ export default function Home() {
             </p>
             <div className="hero-buttons" style={{ justifyContent: "center" }}>
               <Link to="/lost-items" className="primary-btn">
-                Browse Lost Items
+                {loadingItems || itemsError ? "Browse Lost Items" : "Lost Items " + active(lostItems)}
               </Link>
               <Link to="/found-items" className="primary-btn">
-                Browse Found Items
+                {loadingItems || itemsError ? "Browse Found Items" : "Found Items " + active(foundItems)}
+              </Link>
+              <Link to="/profile" className="primary-btn">
+                {loadingItems || itemsError ? "My Reports" : "My Reports " + active(myItems)}
               </Link>
             </div>
           </>

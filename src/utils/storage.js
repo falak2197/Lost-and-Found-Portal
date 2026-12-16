@@ -91,7 +91,14 @@ export function writeLocal(key, value) {
 }
 
 export function readRecords() {
-  return readLocal(keys.records, { items: [], claims: [], reports: [], messages: [] });
+  const data = readLocal(keys.records, { items: [], claims: [], reports: [], messages: [] });
+  for (const name of ["announcements", "notifications", "logs"]) {
+    if (data[name] === undefined) data[name] = [];
+    if (!Array.isArray(data[name]) || data[name].some(row => typeof row?.id !== "string")) {
+      throw new Error("Unreadable records. Existing data was preserved.");
+    }
+  }
+  return data;
 }
 
 // A single write keeps reports, proof and related state together on quota failure.
@@ -99,6 +106,7 @@ export function updateRecords(change) {
   const records = readRecords();
   const result = change(records);
   writeLocal(keys.records, records);
+  window.dispatchEvent(new Event("lostfound:records"));
   return result;
 }
 

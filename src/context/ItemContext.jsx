@@ -125,7 +125,7 @@ const ItemDataProvider = memo(function ItemDataProvider({ children, showToast })
   const fetchAdminData = useCallback(async () => {
     if (!isAdmin) throw new Error("Admin authorization required.");
     const data = await adminOverview();
-    setAllItems(data.items);
+    setAllItems(data.items.filter(item => !item.archived));
     return data;
   }, [isAdmin]);
 

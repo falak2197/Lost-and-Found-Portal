@@ -1,4 +1,5 @@
-import { keys, readLocal, writeLocal } from "../utils/storage";
+import { logAction } from "./events";
+import { keys, readLocal, writeLocal, updateRecords } from "../utils/storage";
 import { isValidEmail } from "../utils/campus";
 import { isValidPhone } from "../utils/validation";
 
@@ -98,10 +99,28 @@ export function listProfiles() {
 }
 
 export function suspendStudent(id, suspended) {
-  requireUser(true);
+  if (typeof suspended !== "boolean") throw new Error("Invalid account status.");
+  changeStudent(id, suspended ? "Suspended" : "Reactivated", student => {
+    student.suspended = suspended;
+  });
+}
+
+export function removeStudent(id) {
+  changeStudent(id, "Removed", (student, users) => users.splice(users.indexOf(student), 1));
+}
+
+function changeStudent(id, action, change) {
+  const admin = requireUser(true);
   const users = accounts();
   const student = users.find(u => u.id === id && u.role === "student");
   if (!student) throw new Error("Student not found.");
-  student.suspended = Boolean(suspended);
+  const previous = accounts();
+  change(student, users);
   writeLocal(keys.users, users);
+  try {
+    updateRecords(records => logAction(records, admin, "Account " + action, id, action + " student account"));
+  } catch (error) {
+    writeLocal(keys.users, previous);
+    throw error;
+  }
 }
