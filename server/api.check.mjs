@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import request from "supertest";
 import { createApp } from "./app.js";
+import { demoEmail, demoPassword, seedAdmin } from "./seedAdmin.js";
 
 const dir = mkdtempSync(join(tmpdir(), "portal-api-"));
 const file = join(dir, "records.json");
@@ -47,6 +48,32 @@ beforeEach(() => {
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
+test("startup seeds one demo admin and preserves the account on restart", async () => {
+  await seedAdmin(file, demoEmail, demoPassword);
+  const seeded = readFileSync(file, "utf8");
+  await seedAdmin(file, demoEmail, password);
+  expect(readFileSync(file, "utf8")).toBe(seeded);
+  api = start();
+  const login = await api.post("/api/auth/login")
+    .send({ email: demoEmail, password: demoPassword }).expect(200);
+  expect(login.body.user).toMatchObject({ name: "Administrator", role: "admin", suspended: false });
+  expect(login.body.user).not.toHaveProperty("hash");
+  await api.get("/api/admin/overview").auth(login.body.token, { type: "bearer" }).expect(200);
+  await call("owner", "get", "admin/overview").expect(403);
+  await api.post("/api/auth/register").send({ ...signup, email: demoEmail }).expect(400);
+  await api.post("/api/auth/login").send({ email: demoEmail, password }).expect(401);
+  await api.post("/api/auth/login").send({ email: "other@lostfound", password }).expect(400);
+});
+
+test("only the configured admin address gets the login exception", async () => {
+  const adminEmail = "staff@campus";
+  await seedAdmin(file, adminEmail, password);
+  const custom = request(createApp({ file, secret, adminEmail }));
+  await custom.post("/api/auth/login").send({ email: adminEmail, password }).expect(200);
+  await custom.post("/api/auth/login").send({ email: demoEmail, password }).expect(400);
+  await custom.post("/api/auth/register").send({ ...signup, email: adminEmail }).expect(400);
+});
+
 test("registration, invalid credentials, bearer authentication and role checks", async () => {
   await api.post("/api/auth/register").send({ ...signup, email: signup.email.toUpperCase() }).expect(400);
   await api.post("/api/auth/login").send({ ...signup, password: "incorrect" }).expect(401);
@@ -56,6 +83,24 @@ test("registration, invalid credentials, bearer authentication and role checks",
   expect(me.body.email).toBe(signup.email);
   expect(me.body).not.toHaveProperty("hash");
   await call("peer", "get", "admin/overview").expect(403);
+});
+
+test("profile updates validate editable fields and preserve account identity and privileges", async () => {
+  await api.put("/api/auth/me").send({ name: "New" }).expect(401);
+  for (const invalid of [{ name: " " }, { phone: "bad" }, { year: [] }, { role: "admin" }]) {
+    await call("peer", "put", "auth/me", invalid).expect(400);
+  }
+  const result = await call("peer", "put", "auth/me", {
+    name: " Updated ", department: "Design", id: "admin", role: "admin",
+    email: "admin@example.org", suspended: true, hash: "ignored",
+  }).expect(200);
+  expect(result.body).toMatchObject({ id: "peer", uid: "peer", role: "student", name: "Updated",
+    department: "Design", email: "peer@example.org", suspended: false, phone: signup.phone });
+  expect(result.body).not.toHaveProperty("hash");
+  api = start();
+  await call("peer", "get", "auth/me").expect(200, result.body);
+  await call("peer", "get", "admin/overview").expect(403);
+  expect((await call("admin", "get", "auth/me")).body.name).toBe(signup.name);
 });
 
 test("private proof, persistence, owner permissions and protected fields", async () => {
