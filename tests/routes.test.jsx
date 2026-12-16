@@ -97,11 +97,11 @@ test("unknown routes have a real fallback", async () => {
   expect(await screen.findByText(/404 .* Page not found/)).toBeInTheDocument();
 });
 
-test("found listings search the shared lost feed without exposing another user's proof", async () => {
-  items.listItems.mockResolvedValueOnce([item, { ...item, id: "two", type: "found", status: "Found" }]);
+test("found listings do not expose another user's proof", async () => {
+  items.listItems.mockResolvedValueOnce([{ ...item, id: "two", type: "found", status: "Found" }]);
   open("/found-items/two", "peer");
-  fireEvent.click(await screen.findByText("Find Similar Items"));
-  expect(await screen.findByText("100% Match")).toBeInTheDocument();
+  expect(await screen.findByRole("dialog", { name: "Found Item Details" })).toBeInTheDocument();
+  expect(screen.queryByText("Private student")).not.toBeInTheDocument();
   expect(items.privateDetails).not.toHaveBeenCalled();
 });
 

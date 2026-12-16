@@ -11,7 +11,7 @@ import { validateContactForm } from "../utils/validation";
 import "../styles/contact.css";
 
 export default function Contact() {
-  const { user } = useAuth();
+  const { user, authLoading, authError } = useAuth();
   const { saveContactMessage } = useItems();
 
   const [name, setName] = useState(() => (user ? user.name || "" : ""));
@@ -120,12 +120,12 @@ export default function Contact() {
           <div className="contact-form-card">
             <h2>Send a Message</h2>
             <p className="form-subtitle">
-              Messages go to the admin inbox in this browser only.
+              The portal saves your message on the server.
             </p>
 
             <form onSubmit={handleSubmit} noValidate>
               <SuccessMessage message={successMsg} />
-              <ErrorMessage message={errorMsg} />
+              <ErrorMessage message={errorMsg || authError} />
 
               <FormInput
                 ref={fieldRefs.name}
@@ -174,7 +174,8 @@ export default function Contact() {
                 placeholder="Write your message here..."
               />
 
-              {user ? <button type="submit" className="send-btn" disabled={submitting}>
+              {authLoading ? <p role="status">Checking sign-in...</p> :
+              user ? <button type="submit" className="send-btn" disabled={submitting}>
                 {submitting ? "Saving..." : "Send Message"}
               </button> : <Link to="/login" state={{ from: "/contact" }}>Sign in to send a message</Link>}
             </form>

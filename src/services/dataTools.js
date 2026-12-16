@@ -1,16 +1,7 @@
-import { getCategoryLabel, readRecords, updateRecords } from "../utils/storage";
-import { campusDate } from "../utils/campus";
+import { getCategoryLabel } from "../utils/storage";
+import { campusDate, inRange } from "../utils/campus";
 import { validateReportForm, validateContactForm } from "../utils/validation";
-import { logAction } from "./events";
-import { requireUser } from "./profiles";
-import { priorities, validDate, validNotice } from "./workspace";
-
-export function inRange(timestamp, from, to) {
-  if (!from && !to) return true;
-  if (!timestamp || !Number.isFinite(Date.parse(timestamp))) return false;
-  const day = campusDate(new Date(timestamp));
-  return (!from || day >= from) && (!to || day <= to);
-}
+import { priorities, unsupportedAction, validDate, validNotice } from "./workspace";
 
 export function analytics(data, from, to) {
   const range = rows => rows.filter(row => inRange(row.createdAt, from, to));
@@ -60,7 +51,6 @@ function flags(row, fields) {
 }
 
 export function validateBackup(file) {
-  requireUser(true);
   shape(file, "version date records", ["version", "records"]);
   check(file.version === 1 && stamp(file.date));
   const r = file.records;
@@ -131,24 +121,7 @@ export function validateBackup(file) {
   return file;
 }
 
-export function backup() {
-  requireUser(true);
-  const records = readRecords();
-  return validateBackup({ version: 1, date: new Date().toISOString(),
-    records: Object.fromEntries(collections.map(name => [name, records[name]])) });
-}
-
-export function restoreBackup(file) {
-  const admin = requireUser(true);
-  validateBackup(file);
-  updateRecords(records => {
-    Object.assign(records, file.records);
-    logAction(records, admin, "Restore", file.date, "Replaced supported collections");
-  });
-}
-
 export function csv(rows) {
-  requireUser(true);
   return rows.map(row => row.map(value => {
     let cell = String(value ?? "");
     if (/^\s*[=+@-]/.test(cell)) cell = "'" + cell;
@@ -156,25 +129,8 @@ export function csv(rows) {
   }).join(",")).join("\r\n");
 }
 
-export function download(kind, data) {
-  const user = requireUser(true);
-  let content;
-  if (kind === "backup") content = JSON.stringify(backup());
-  else if (kind === "reports") content = csv([["ID","Name","Type","Category","Location","Date","Status","Archived","Owner"],
-    ...data.items.map(i => [i.id,i.itemName,i.type,i.category,i.location,i.date,i.status,!!i.archived,i.ownerId])]);
-  else if (kind === "messages") content = csv([["Date","Sender","Email","Subject","Message","Resolved"],
-    ...data.contactMessages.map(m => [m.createdAt,m.name,m.email,m.subject,m.message,!!m.resolved])]);
-  else if (kind === "analytics") {
-    const { charts, rate } = analytics(data);
-    content = csv([["Metric","Group","Value"], ["Recovery","All",rate],
-      ...Object.entries(charts).flatMap(([title, rows]) => rows.map(row => [title, ...row]))]);
-  } else throw new Error("Unknown export.");
-  const ext = kind === "backup" ? "json" : "csv";
-  const anchor = document.createElement("a");
-  anchor.href = URL.createObjectURL(new Blob([content], { type: ext === "json" ? "application/json" : "text/csv" }));
-  anchor.download = "lostfound-" + kind + "-" + campusDate() + "." + ext;
-  try {
-    updateRecords(records => logAction(records, user, "Export", kind, "Requested " + ext + " download"));
-    anchor.click();
-  } finally { setTimeout(() => URL.revokeObjectURL(anchor.href), 1000); }
-}
+export {
+  unsupportedAction as backup,
+  unsupportedAction as restoreBackup,
+  unsupportedAction as download,
+};

@@ -99,9 +99,9 @@ export function validateReportForm(fields, type = "lost") {
   return { valid: true, error: "", field: "" };
 }
 
-export function validateLoginForm({ email, password }) {
+export function validateLoginForm({ email, password }, allowedEmail) {
   const emailCheck = validateEmailInput(email);
-  if (!emailCheck.valid) {
+  if (!emailCheck.valid && (!allowedEmail || email.trim().toLowerCase() !== allowedEmail)) {
     return { valid: false, error: emailCheck.error, field: "email" };
   }
   if (!password) {

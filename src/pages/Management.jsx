@@ -2,11 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useItems } from "../context/ItemContext";
-import { removeStudent } from "../services/profiles";
 import { archiveItem } from "../services/workspace";
-import { reviewClaim } from "../services/items";
 import { formatDateTime, getCategoryLabel } from "../utils/storage";
-import { inRange } from "../services/dataTools";
+import { EXTRAS_ENABLED, inRange } from "../utils/campus";
 
 export function Choice({ label, options, value, change }) {
   return <label>{label}<select value={value} onChange={e => change(e.target.value)}>
@@ -22,9 +20,9 @@ const states = {
 
 export function Management({ data, page, status, confirm, run, inspect }) {
   const { user } = useAuth();
-  const { toggleUserSuspension, markItemResolved, deleteItem, updateModerationReport } = useItems();
+  const { toggleUserSuspension, markItemResolved, deleteItem, updateModerationReport, reviewClaim } = useItems();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState(status);
+  const [filter, setFilter] = useState(!EXTRAS_ENABLED && status === "Archived" ? "" : status);
   const [extra, setExtra] = useState("");
   const [date, setDate] = useState("");
   const [id, setId] = useState("");
@@ -36,10 +34,11 @@ export function Management({ data, page, status, confirm, run, inspect }) {
   const profile = uid => profiles.get(uid);
   const label = row => page === "users" ? row.name : row.itemName;
   const state = row => page === "users" ? (row.suspended ? "Suspended" : "Active") : row.status;
-  const options = states[page] || ["Active","Resolved","Archived","Flagged",
+  const options = states[page] || ["Active","Resolved", ...(EXTRAS_ENABLED ? ["Archived"] : []), "Flagged",
     ...(page !== "found" ? ["Lost"] : []), ...(page !== "lost" ? ["Found"] : [])];
 
   const rows = source.filter(row => {
+    if (!EXTRAS_ENABLED && row.archived) return false;
     const owner = profile(row.ownerId || row.claimantId);
     const terms = [label(row), row.email, row.studentId, row.location, row.category,
       reports ? getCategoryLabel(row.category) : "", row.claimantName, row.reason, row.reporterEmail, owner?.name, owner?.email];
@@ -56,7 +55,8 @@ export function Management({ data, page, status, confirm, run, inspect }) {
   const student = profile(current?.claimantId);
   function view(item) {
     if (!item) return <p>Report removed</p>;
-    if (item.archived) return <button onClick={() => run(() => archiveItem(item.id,false))}>Restore {item.itemName}</button>;
+    if (item.archived) return EXTRAS_ENABLED &&
+      <button onClick={() => run(() => archiveItem(item.id,false))}>Restore {item.itemName}</button>;
     return <button onClick={() => inspect(item)}>View {item.itemName} &amp; evidence</button>;
   }
   return <>
@@ -86,9 +86,6 @@ export function Management({ data, page, status, confirm, run, inspect }) {
           {current.role === "student" && <div className="tools">
             <button onClick={() => run(() => toggleUserSuspension(current.id,!current.suspended))}>
               {current.suspended ? "Reactivate" : "Suspend"}</button>
-            <button className="danger" onClick={() => confirm("Remove student",
-              "Remove " + current.email + " and their sign-in permanently? Reports, proof, messages and claims stay linked to their previous ID. Registering again will not reconnect them.",
-              () => removeStudent(current.id))}>Remove student</button>
           </div>}
           <h3>Associated reports</h3>
           {!items.some(i => i.ownerId === current.id) && <p>No reports yet.</p>}
@@ -103,8 +100,8 @@ export function Management({ data, page, status, confirm, run, inspect }) {
               <Link to={"/" + current.type + "-items/" + current.id + "/edit"}>Edit report</Link>
               {current.status !== "Resolved" && <button onClick={() => confirm("Mark resolved",
                 "This closes any pending ownership claims.", () => markItemResolved(current.id))}>Mark resolved</button>}
-              <button onClick={() => confirm("Archive report","Hide this listing from feeds and profiles until restored?",
-                () => archiveItem(current.id,true))}>Archive</button>
+              {EXTRAS_ENABLED && <button onClick={() => confirm("Archive report","Hide this listing from feeds and profiles until restored?",
+                () => archiveItem(current.id,true))}>Archive</button>}
               <button className="danger" onClick={() => confirm("Delete report",
                 "Permanently remove this report, private proof and all related claims?", () => deleteItem(current.id))}>Delete</button>
             </>}
@@ -135,7 +132,7 @@ export function Management({ data, page, status, confirm, run, inspect }) {
           <div className="tools">
             {related && <button onClick={() => run(() => updateModerationReport(current.id,"Reviewed",true))}>Flag listing</button>}
             <button onClick={() => run(() => updateModerationReport(current.id,"Dismissed",false))}>Dismiss</button>
-            {related && !related.archived && <button onClick={() => confirm("Archive report","Hide this listing until restored?", () => archiveItem(related.id,true))}>Archive</button>}
+            {EXTRAS_ENABLED && related && !related.archived && <button onClick={() => confirm("Archive report","Hide this listing until restored?", () => archiveItem(related.id,true))}>Archive</button>}
           </div>
         </>}
       </aside>

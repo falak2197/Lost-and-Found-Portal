@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import * as accounts from "../services/profiles";
-import { keys } from "../utils/storage";
+import { TOKEN_KEY } from "../services/api";
 
 const AuthContext = createContext(null);
 
@@ -10,21 +10,41 @@ export function AuthProvider({ children }) {
   const [authError, setAuthError] = useState("");
 
   useEffect(() => {
-    function restore(event) {
-      if (event?.key && ![keys.users, keys.session].includes(event.key)) return;
+    let pending;
+    function expired(event) {
+      pending?.abort();
+      setUser(null);
+      setAuthError(event.detail || "");
+      setAuthLoading(false);
+    }
+    async function restore(event) {
+      if (event?.key && event.key !== TOKEN_KEY) return;
+      pending?.abort();
+      pending = new AbortController();
+      const { signal } = pending;
+      setAuthLoading(true);
+      setUser(null);
       try {
-        setUser(accounts.restoreSession());
+        const account = await accounts.restoreSession(signal);
+        if (signal.aborted) return;
+        setUser(account);
         setAuthError("");
       } catch (error) {
+        if (signal.aborted) return;
         setUser(null);
         setAuthError(error.message);
       } finally {
-        setAuthLoading(false);
+        if (!signal.aborted) setAuthLoading(false);
       }
     }
-    restore();
+    window.addEventListener("auth:expired", expired);
     window.addEventListener("storage", restore);
-    return () => window.removeEventListener("storage", restore);
+    void restore();
+    return () => {
+      pending?.abort();
+      window.removeEventListener("auth:expired", expired);
+      window.removeEventListener("storage", restore);
+    };
   }, []);
 
   const login = useCallback(async (email, password) => {
@@ -33,13 +53,14 @@ export function AuthProvider({ children }) {
     setUser(account);
   }, []);
 
-  const logout = useCallback(() => {
-    accounts.logout();
+  const logout = useCallback(async () => {
+    await accounts.logout();
+    setAuthError("");
     setUser(null);
   }, []);
 
-  const updateUserProfile = useCallback(fields => {
-    const updated = accounts.saveProfile(fields);
+  const updateUserProfile = useCallback(async fields => {
+    const updated = await accounts.saveProfile(fields);
     setUser(updated);
     return updated;
   }, []);

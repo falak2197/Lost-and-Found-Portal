@@ -33,11 +33,10 @@ On Windows, npm.cmd works when PowerShell blocks npm.ps1.
 | Area | Implementation |
 |---|---|
 | UI and routing | React Router 6, Vite 5, semantic HTML and responsive CSS. src/App.jsx supplies lazy pages, Suspense, protected routes, nested report dialogs, edit routes and a 404 fallback. |
-| State | src/context/AuthContext.jsx and ItemContext.jsx expose account and report operations. src/hooks handles filters, similarity, dialog focus and keyboard navigation. |
+| State | src/context/AuthContext.jsx and ItemContext.jsx expose account and report operations. src/hooks handles filters, dialog focus and keyboard navigation. |
 | Persistence | src/utils/storage.js validates versioned JSON. src/services/profiles.js, items.js and moderation.js implement local operations. src/components/ClaimPanel.jsx handles claims. |
 | Images | FileReader and canvas resize images up to 10 MiB into JPEG previews up to 600 by 600 pixels at quality 0.78. Public placeholders are local SVGs. Only the authorized detail UI requests proof. |
 | Recognition | TensorFlow.js core, CPU and WebGL backends and MobileNet v2 load on demand. The first inference may require network access for model weights. External web fonts may also use the network. Manual entry works without recognition. |
-| Matching | src/utils/similarItems.js scores public report metadata by name, category, location and date. It excludes resolved candidates and category-only matches. The user reviews suggestions. |
 
 ## Administrator setup
 

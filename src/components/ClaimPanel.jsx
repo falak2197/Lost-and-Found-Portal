@@ -2,10 +2,11 @@ import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useItems } from "../context/ItemContext";
 import ErrorMessage from "./ErrorMessage";
+import LoadError from "./LoadError";
 
 export default function ClaimPanel({ item }) {
   const { user, isAdmin, isItemOwner } = useAuth();
-  const { claims, submitClaim, reviewClaim, showToast } = useItems();
+  const { claims, loadingItems, itemsError, submitClaim, reviewClaim, showToast } = useItems();
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -27,6 +28,8 @@ export default function ClaimPanel({ item }) {
   }
 
   if (item.type !== "found") return null;
+  if (loadingItems) return <p role="status">Loading claims...</p>;
+  if (itemsError) return <LoadError />;
   return (
     <section className="modal-private-box">
       <h4>Ownership claims</h4>
@@ -50,9 +53,9 @@ export default function ClaimPanel({ item }) {
         </div>
       ))}
       {!review && !mine && item.status === "Found" && (
-        <form className="report-field" onSubmit={e => {
+        <form className="report-field" onSubmit={async e => {
           e.preventDefault();
-          run(() => submitClaim(item.id, reason), "Ownership claim submitted.");
+          await run(() => submitClaim(item.id, reason), "Ownership claim submitted.");
         }}>
           <label htmlFor="claim-reason">Describe an identifying detail for the finder</label>
           <textarea id="claim-reason" required minLength={5} maxLength={500}

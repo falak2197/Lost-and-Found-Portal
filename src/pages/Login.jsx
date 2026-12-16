@@ -10,6 +10,7 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const {
+    user,
     isSignedIn,
     authError,
     login,
@@ -23,7 +24,7 @@ export default function Login() {
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
 
-  const redirectTo = location.state?.from || "/";
+  const redirectTo = user?.role === "admin" ? "/admin" : location.state?.from || "/";
 
   useEffect(() => {
     if (isSignedIn) {
@@ -35,7 +36,7 @@ export default function Login() {
     e.preventDefault();
     setErrorMsg("");
 
-    const validation = validateLoginForm({ email, password });
+    const validation = validateLoginForm({ email, password }, "admin@lostfound");
     if (!validation.valid) {
       setErrorMsg(validation.error);
       if (validation.field === "email") emailRef.current?.focus();

@@ -37,8 +37,7 @@ export default function ReportLost() {
           <div>
             <h3>Provide Accurate Details</h3>
             <p>
-              Detailed descriptions and accurate locations make it easier to
-              identify potential matches.
+              Describe the item and where you last saw it so others can recognize it.
             </p>
           </div>
         </div>

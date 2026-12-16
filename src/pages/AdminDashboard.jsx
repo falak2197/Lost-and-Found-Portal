@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Icon from "../components/Icon";
@@ -8,7 +8,8 @@ import { useItems } from "../context/ItemContext";
 import { useAuth } from "../context/AuthContext";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { formatDateTime } from "../utils/storage";
-import { analytics, inRange } from "../services/dataTools";
+import { analytics } from "../services/dataTools";
+import { EXTRAS_ENABLED, inRange } from "../utils/campus";
 import { Inbox, Notices, DataTools } from "./AdminTools";
 import { Management } from "./Management";
 import "../styles/portal.css";
@@ -18,14 +19,16 @@ const sections = {
   overview: ["Overview", "home"], users: ["User Management", "user"],
   lost: ["Lost Items", "search"], found: ["Found Items", "found"],
   claims: ["Ownership Claims", "admin"], flags: ["Moderation", "info"],
-  inbox: ["Contact Inbox", "contact"], notices: ["Announcements", "bell"],
-  analytics: ["Analytics", "chart"], logs: ["Activity Logs", "clock"],
-  data: ["Data Management", "other"], settings: ["Settings", "panel"],
+  ...(EXTRAS_ENABLED && {
+    inbox: ["Contact Inbox", "contact"], notices: ["Announcements", "bell"],
+    analytics: ["Analytics", "chart"], data: ["Data Management", "other"],
+  }),
+  logs: ["Activity Logs", "clock"], settings: ["Settings", "panel"],
 };
 
 function Sidebar({ page, data }) {
   const counts = {
-    inbox: data.contactMessages.filter(m => !m.read && !m.archived).length,
+    inbox: EXTRAS_ENABLED && data.contactMessages.filter(m => !m.read && !m.archived).length,
     claims: data.claims.filter(c => c.status === "Pending").length,
     flags: data.moderationReports.filter(f => f.status === "Open").length,
   };
@@ -54,7 +57,7 @@ function Chart({ title, rows }) {
 function Summary({ data, full }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const { rate, charts } = analytics(data, from, to);
+  const { rate, charts } = EXTRAS_ENABLED ? analytics(data, from, to) : {};
   const { items, claims, students, contactMessages, moderationReports, logs } = data;
   const count = status => claims.filter(c => c.status === status).length;
   const metrics = [
@@ -66,15 +69,17 @@ function Summary({ data, full }) {
     ["Pending claims", count("Pending"), "claims&status=Pending"],
     ["Approved", count("Accepted"), "claims&status=Accepted"],
     ["Rejected", count("Rejected"), "claims&status=Rejected"],
-    ["Unread messages", contactMessages.filter(m => !m.read && !m.archived).length, "inbox&status=Unread"],
-    ["Recovery rate", rate, "analytics"],
+    ...(EXTRAS_ENABLED ? [
+      ["Unread messages", contactMessages.filter(m => !m.read && !m.archived).length, "inbox&status=Unread"],
+      ["Recovery rate", rate, "analytics"],
+    ] : []),
   ];
   const flags = moderationReports.filter(f => f.status === "Open");
   const activity = [
     ...logs.slice(0,5).map(l => [l.createdAt, l.action, "logs"]),
     ...items.slice(0,5).map(i => [i.createdAt, "New report - " + i.itemName, i.type]),
     ...claims.slice(0,5).map(c => [c.createdAt, "Claim - " + c.itemName, "claims"]),
-    ...contactMessages.slice(0,5).map(m => [m.createdAt, "Message - " + m.subject, "inbox"]),
+    ...(EXTRAS_ENABLED ? contactMessages.slice(0,5).map(m => [m.createdAt, "Message - " + m.subject, "inbox"]) : []),
   ].sort((a,b) => Date.parse(b[0]) - Date.parse(a[0])).slice(0,5);
   return <>
     {full ? <div className="desk-card">
@@ -89,7 +94,7 @@ function Summary({ data, full }) {
         <span>{label}</span><strong>{value}</strong><Icon name="arrow" size={18} />
       </Link>)}
     </div>}
-    <p className="caption">Recovery rate is resolved reports divided by all reports, including archived reports. Active totals exclude archived reports.</p>
+    {EXTRAS_ENABLED && <p className="caption">Recovery rate is resolved reports divided by all reports, including archived reports. Active totals exclude archived reports.</p>}
     <div className="desk-grid">
       {full ? Object.entries(charts).map(([title, rows]) => <Chart key={title} title={title} rows={rows} />) :
         <>
@@ -102,9 +107,9 @@ function Summary({ data, full }) {
             <article className="desk-card"><h2>Needs attention</h2>
               <Link className="activity" to="?page=flags&status=Open">Open flags <strong>{flags.length}</strong></Link>
               <Link className="activity" to="?page=claims&status=Pending">Pending claims <strong>{count("Pending")}</strong></Link>
-              <div className="tools"><Link to="?page=notices">Post a notice</Link><Link to="?page=inbox">Open inbox</Link></div>
+              {EXTRAS_ENABLED && <div className="tools"><Link to="?page=notices">Post a notice</Link><Link to="?page=inbox">Open inbox</Link></div>}
             </article>
-            <Link to="?page=analytics"><Chart title="Monthly reports" rows={charts["Monthly reports"].slice(-5)} /></Link>
+            {EXTRAS_ENABLED && <Link to="?page=analytics"><Chart title="Monthly reports" rows={charts["Monthly reports"].slice(-5)} /></Link>}
           </aside>
         </>}
     </div>
@@ -141,14 +146,14 @@ function Confirmation({ request, close, run }) {
     <div className="modal-box desk-card">
       <h2 id="confirm-action">{request.label}</h2><p>{request.message}</p>
       <div className="tools"><button onClick={close}>Cancel</button>
-        <button className="danger" onClick={() => { close(); run(request.operation); }}>{request.label}</button></div>
+        <button className="danger" onClick={async () => { close(); await run(request.operation); }}>{request.label}</button></div>
     </div>
   </div>;
 }
 
 export default function AdminDashboard() {
   const { user } = useAuth();
-  const { fetchAdminData, deleteItem, showToast, loadItems } = useItems();
+  const { fetchAdminData, deleteItem, showToast } = useItems();
   const [params] = useSearchParams();
   const requested = params.get("page");
   const page = (requested === "reports" || Object.hasOwn(sections, requested)) ? requested : "overview";
@@ -158,18 +163,27 @@ export default function AdminDashboard() {
   const [selected,setSelected] = useState(null);
   const [mode,setMode] = useState("view");
   const [dense,setDense] = useState(false);
+  const pending = useRef(null);
   const refresh = useCallback(async () => {
-    try { setData(await fetchAdminData()); setError(""); }
-    catch (err) { setError(err.message); }
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    try {
+      const overview = await fetchAdminData(controller.signal);
+      if (controller.signal.aborted) return;
+      setData(overview);
+      setError("");
+    } catch (err) {
+      if (!controller.signal.aborted) setError(err.message);
+    }
   }, [fetchAdminData]);
 
   useEffect(() => {
-    refresh();
-    window.addEventListener("storage", refresh);
-    window.addEventListener("lostfound:records", refresh);
+    void refresh();
+    window.addEventListener("focus", refresh);
     return () => {
-      window.removeEventListener("storage", refresh);
-      window.removeEventListener("lostfound:records", refresh);
+      pending.current?.abort();
+      window.removeEventListener("focus", refresh);
     };
   }, [refresh]);
   useEffect(() => { setRequest(null); setSelected(null); window.scrollTo(0,0); }, [params]);
@@ -177,7 +191,7 @@ export default function AdminDashboard() {
   async function run(operation, message = "Changes saved.") {
     try {
       await operation();
-      await loadItems();
+      await refresh();
       showToast(message);
       return true;
     } catch (err) {
@@ -194,23 +208,24 @@ export default function AdminDashboard() {
     <main id="content" tabIndex={-1} key={params.toString()}>
       <div className="desk-title"><div><small>LOSTFOUND / ADMIN</small>
         <h1>{sections[page]?.[0] || "All Reports"}</h1></div>
-        {page === "overview" ? <Link to="?page=analytics">View analytics</Link> : <Link to="?page=overview">Overview</Link>}</div>
+        {page === "overview" ? EXTRAS_ENABLED && <Link to="?page=analytics">View analytics</Link> : <Link to="?page=overview">Overview</Link>}</div>
       {["overview","analytics"].includes(page) && <Summary data={data} full={page === "analytics"} />}
       {["users","lost","found","reports","claims","flags"].includes(page) &&
         <Management {...props} page={page} inspect={item => { setSelected(item); setMode("view"); }} />}
-      {page === "inbox" && <Inbox {...props} />}
-      {page === "notices" && <Notices {...props} />}
+      {EXTRAS_ENABLED && page === "inbox" && <Inbox {...props} />}
+      {EXTRAS_ENABLED && page === "notices" && <Notices {...props} />}
       {page === "logs" && <Logs logs={data.logs} />}
-      {page === "data" && <DataTools {...props} />}
+      {EXTRAS_ENABLED && page === "data" && <DataTools {...props} />}
       {page === "settings" && <section className="desk-card">
         <h2>{user.name}</h2><p>{user.email}</p><p>{user.department} {user.phone}</p>
-        <div className="tools"><Link to="/profile">Edit my profile</Link><Link to="?page=data">Manage data</Link></div>
+        <div className="tools"><Link to="/profile">Edit my profile</Link>{EXTRAS_ENABLED && <Link to="?page=data">Manage data</Link>}</div>
         <label><input type="checkbox" checked={dense} onChange={e => setDense(e.target.checked)} /> Compact workspace until you leave</label>
-        <p>Records stay in this browser profile. Roles and history can be changed in browser storage and offer no server-side protection or device sync.</p>
+        <p>Compact display applies until you leave the workspace.</p>
       </section>}
     </main>
     {request && <Confirmation request={request} close={() => setRequest(null)} run={run} />}
     {selected && <ItemDetailsModal item={selected} type={selected.type} mode={mode} isOwner={selected.ownerId === user.id}
-      onModeChange={setMode} onClose={() => setSelected(null)} onDeleteConfirm={item => deleteItem(item.id)} />}
+      onModeChange={setMode} onClose={async () => { setSelected(null); await refresh(); }}
+      onDeleteConfirm={item => deleteItem(item.id)} />}
   </div>;
 }

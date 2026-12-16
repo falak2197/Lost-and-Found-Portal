@@ -9,7 +9,7 @@ The academic references are the course handout and the 11 December 2026 evaluati
 | Criterion | Maximum | Demonstrable evidence |
 |---|---:|---|
 | HTML5, CSS3, JavaScript and responsiveness | 8 | src/styles/global.css and page styles demonstrate Grid, Flexbox, breakpoints and reduced motion. Navbar, FormInput and useDialogFocus demonstrate labels, keyboard events, focus and refs. src/utils/imageUtils.js uses promises, FileReader and canvas. |
-| React architecture, routing and state | 10 | src/App.jsx uses BrowserRouter, lazy imports, Suspense, nested routes, protected routes and a 404. ReportRoute uses URL parameters. AuthContext and ItemContext share state. ReportItemForm and ClaimPanel use controlled fields. useListingFilters and useSimilarItems use memoization. Session restoration, event listener cleanup and callbacks demonstrate useEffect and useCallback. |
+| React architecture, routing and state | 10 | src/App.jsx uses BrowserRouter, lazy imports, Suspense, nested routes, protected routes and a 404. ReportRoute uses URL parameters. AuthContext and ItemContext share state. ReportItemForm and ClaimPanel use controlled fields. useListingFilters uses memoization. Session restoration, event listener cleanup and callbacks demonstrate useEffect and useCallback. |
 | REST API and asynchronous workflows | 5 | **Gap**. The standalone app makes no REST requests for accounts or CRUD. Web Crypto, image compression, model loading, asynchronous handlers, pending states and errors demonstrate asynchronous JavaScript. LocalStorage is synchronous. Promise wrappers and model downloads do not establish REST integration. The absent-API band is 0-1. |
 | Testing, quality, GitHub and deployment | 7 | Jest, React Testing Library, validation and production code splitting are implemented. package.json, vite.config.js, tests and vercel.json provide evidence. Show actual GitHub history, submission and a working hosted URL only if available. |
 | Individual technical viva and contribution | 5 | Each student should identify their own commits and explain a feature, design decision, defect and regression test independently. |
@@ -20,7 +20,7 @@ No marks are guaranteed. The notice requires regular GitHub updates, submission 
 ## Verified on the standalone version
 
 - npm test passed 71 tests in 9 suites. tests/auth.test.jsx uses Node Web Crypto in jsdom to check salted hashing, duplicate rejection, sign-in, restoration, profile edits, suspension and error handling.
-- tests/storage.test.js covers local CRUD, private field omission, claim decisions, contact and moderation state, malformed records and quota failures. Other suites cover validation, filters, matching, image races, route guards, keyboard behavior and permissions. Some UI tests isolate components with fixtures.
+- tests/storage.test.js covers local CRUD, private field omission, claim decisions, contact and moderation state, malformed records and quota failures. Other suites cover validation, filters, image races, route guards, keyboard behavior and permissions. Some UI tests isolate components with fixtures.
 - npm run build passed with 1,025 transformed modules. The dependency lock and compiled JavaScript scan found no remaining hosted SDK references. No backend configuration is required.
 - tests/workspace.test.jsx covers role restrictions, account state, archiving, claim decisions, inbox actions, notifications, scheduled announcements, analytics, export contents, backup validation, quota failure and confirmation cancellation. The admin workspace uses AdminDashboard.jsx, Management.jsx and AdminTools.jsx under src/pages. See src/services/workspace.js, events.js and dataTools.js for the corresponding operations.
 - An isolated Chrome development session used synthetic accounts for registration, login, contact, report creation, suspension and reactivation, archiving and restoration, in-app replies, notice publication and a JSON round trip. The test captured the download in memory and restored it via the file input. It did not verify saving files to disk. Workspace sections were checked for horizontal overflow at 360, 768 and 1440 pixels. Live AI inference was not rerun.
@@ -32,7 +32,7 @@ No marks are guaranteed. The notice requires regular GitHub updates, submission 
 
 1. Explain the single-browser scope and register two sample students. Register a third student and follow the separate administrator setup in README.md on the development server. Switch accounts by logging out on the same origin.
 2. Submit a found report. Show validation, compression and optional identification. Explain that a model prediction is only a suggestion.
-3. Search and sort as the second account, compare opposite-type reports and open a dynamic detail URL. Submit a claim. Demonstrate that the peer UI omits proof and edit actions.
+3. Search and sort as the second account, then open a dynamic detail URL. Submit a claim. Demonstrate that the peer UI omits proof and edit actions.
 4. As the owner, edit the public description and accept the claim. Show history after reload. Use a disposable report to demonstrate deletion.
 5. Demonstrate a moderation decision and inbox message as admin. Show the test summary and production build. Explain why a local role check is bypassable and which rubric criterion requires a real REST service.
 

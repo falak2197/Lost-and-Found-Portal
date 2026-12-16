@@ -23,15 +23,10 @@ export default function About() {
           <div className="about-text">
             <h2>Privacy and saved data</h2>
             <p>
-              Accounts, reports, photos, claims and messages stay in this browser profile. They do not sync across devices.
+              The portal saves accounts, reports, photos, claims and messages on the server.
             </p>
             <p>
-              Clearing site data removes your records. Anyone with access to browser storage can read or change them. Avoid sensitive information.
-            </p>
-            <p>
-              Our Similar Item Finder compares lost and found reports
-              by name, category, location, and date so students can spot matches
-              quickly.
+              Sign out on shared devices. Keep private identifying details out of public descriptions.
             </p>
           </div>
           <div className="about-card">
@@ -67,18 +62,16 @@ export default function About() {
           </div>
           <div className="how-card">
             <div className="step-number">3</div>
-            <h3>Find Similar Matches</h3>
+            <h3>Search Listings</h3>
             <p>
-              Compare item names, categories, locations, and dates using the
-              built-in Similar Item Finder.
+              Filter reports by category, location or date. If you recognize a found item, submit a claim.
             </p>
           </div>
           <div className="how-card">
             <div className="step-number">4</div>
             <h3>Recover &amp; Resolve</h3>
             <p>
-              Review matched details and mark items as Resolved once returned to
-              archive them in your profile history.
+              Mark the report as resolved after the item is returned. You can still see it in your profile history.
             </p>
           </div>
         </div>
@@ -90,7 +83,7 @@ export default function About() {
           <div className="why-card">
             <h3>🎓 Your Account</h3>
             <p>
-              Use the same browser profile and site address to see your reports.
+              Sign in with the account you used to submit your reports.
             </p>
           </div>
           <div className="why-card">

@@ -62,8 +62,8 @@ export default function FoundItems() {
         <div className="page-hero-content">
           <h1>Campus Found Items</h1>
           <p>
-            Browse belongings found on campus. View item details to check
-            descriptions and match against lost item reports.
+            Browse belongings found on campus. Open a listing to read the
+            description or submit an ownership claim.
           </p>
         </div>
       </section>

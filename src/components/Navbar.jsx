@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import Icon from "./Icon";
 import Updates from "./Updates";
+import { EXTRAS_ENABLED } from "../utils/campus";
 import { useItems } from "../context/ItemContext";
 
 export default function Navbar({ workspace }) {
@@ -98,7 +99,7 @@ export default function Navbar({ workspace }) {
         <div id="account-links" className={`buttons ${menuOpen ? "mobile-open" : "mobile-hidden"}`}>
           {isSignedIn && user ? (
             <>
-              <Updates key={user.id} />
+              {EXTRAS_ENABLED && <Updates key={user.id} />}
               <Link
                 aria-label="View profile"
                 to="/profile"

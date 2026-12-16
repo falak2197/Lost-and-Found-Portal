@@ -56,38 +56,48 @@ const ItemDataProvider = memo(function ItemDataProvider({ children, showToast })
   const [loadingItems, setLoadingItems] = useState(true);
   const [itemsError, setItemsError] = useState("");
   const pending = useRef(null);
-  const uid = user?.uid;
+  const uid = user?.id;
 
   const loadItems = useCallback(async () => {
-    if (!uid || !isSignedIn) return;
     pending.current?.abort();
+    if (!uid || !isSignedIn) {
+      setItemsError("");
+      setLoadingItems(false);
+      return;
+    }
     const controller = new AbortController();
     pending.current = controller;
     setLoadingItems(true);
     setItemsError("");
     try {
-      const items = await listItems(controller.signal);
+      const [items, claims] = await Promise.all([
+        listItems(controller.signal),
+        listClaims(controller.signal),
+      ]);
       if (!controller.signal.aborted) {
-        setClaims(listClaims() || []);
+        setClaims(claims);
         setAllItems(items);
       }
     } catch (error) {
-      if (!controller.signal.aborted) setItemsError(error.message || "Unable to load reports.");
+      if (!controller.signal.aborted) {
+        setItemsError(error.message || "Unable to load reports.");
+      }
     } finally {
-      if (!controller.signal.aborted) setLoadingItems(false);
+      if (pending.current === controller && !controller.signal.aborted) {
+        setLoadingItems(false);
+        pending.current = null;
+      }
     }
   }, [uid, isSignedIn]);
 
   useEffect(() => {
     setAllItems([]);
     setClaims([]);
-    loadItems();
+    void loadItems();
     window.addEventListener("focus", loadItems);
-    window.addEventListener("storage", loadItems);
     return () => {
       pending.current?.abort();
       window.removeEventListener("focus", loadItems);
-      window.removeEventListener("storage", loadItems);
     };
   }, [loadItems]);
 
@@ -95,39 +105,17 @@ const ItemDataProvider = memo(function ItemDataProvider({ children, showToast })
   const foundItems = useMemo(() => allItems.filter(item => item.type === "found"), [allItems]);
   const myItems = useMemo(() => allItems.filter(item => item.ownerId === uid), [allItems, uid]);
 
-  // Local service methods repeat the UI checks before writing.
-  const requireItemAccess = useCallback(id => {
-    if (!uid || !isSignedIn) throw new Error("Authentication required.");
-    const item = allItems.find(entry => entry.id === id);
-    if (!item) throw new Error("Item not found.");
-    if (!isAdmin && item.ownerId !== uid) throw new Error("Unauthorized: Owner or admin required.");
-  }, [uid, isSignedIn, allItems, isAdmin]);
-
-  const getPrivateItemDetails = useCallback(async id => {
-    requireItemAccess(id);
-    return privateDetails(id);
-  }, [requireItemAccess]);
-
   async function addItemReport(type, fields) {
-    if (!isSignedIn) throw new Error("Sign in to submit a report.");
     const created = await createReport(type, fields);
     await loadItems();
     return created;
   }
 
   async function mutateItem(id, operation, fields) {
-    requireItemAccess(id);
     const result = await operation(id, fields);
     await loadItems();
     return result;
   }
-
-  const fetchAdminData = useCallback(async () => {
-    if (!isAdmin) throw new Error("Admin authorization required.");
-    const data = await adminOverview();
-    setAllItems(data.items.filter(item => !item.archived));
-    return data;
-  }, [isAdmin]);
 
   async function toggleUserSuspension(id, suspended) {
     if (!isAdmin || uid === id) throw new Error("Admin authorization required.");
@@ -135,7 +123,6 @@ const ItemDataProvider = memo(function ItemDataProvider({ children, showToast })
   }
 
   async function updateModerationReport(id, status, flagged) {
-    if (!isAdmin) throw new Error("Admin authorization required.");
     await review(id, status, flagged);
     await loadItems();
   }
@@ -146,11 +133,11 @@ const ItemDataProvider = memo(function ItemDataProvider({ children, showToast })
         allItems,
         claims,
         submitClaim: async (id, reason) => {
-          submitClaim(id, reason);
+          await submitClaim(id, reason);
           await loadItems();
         },
-        reviewClaim: async (id, accept) => {
-          reviewClaim(id, accept);
+        reviewClaim: async (id, accept, note) => {
+          await reviewClaim(id, accept, note);
           await loadItems();
         },
         lostItems,
@@ -163,12 +150,12 @@ const ItemDataProvider = memo(function ItemDataProvider({ children, showToast })
         showToast,
         loadItems,
         addItemReport,
-        getPrivateItemDetails,
+        getPrivateItemDetails: privateDetails,
         deleteItem: id => mutateItem(id, deleteReport),
         markItemResolved: id => mutateItem(id, resolveReport),
         editItem: (id, fields) => mutateItem(id, editReport, fields),
         submitModerationReport: reportListing,
-        fetchAdminData,
+        fetchAdminData: adminOverview,
         toggleUserSuspension,
         updateModerationReport,
         saveContactMessage: sendMessage,

@@ -2,14 +2,11 @@ import ClaimPanel from "./ClaimPanel";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { Link } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
-import SimilarItemsSection from "./SimilarItemsSection";
 import {
   formatDate,
   getCategoryLabel,
   getStatusBadgeClass,
 } from "../utils/storage";
-import { useSimilarItems } from "../hooks/useSimilarItems";
-import LoadError from "./LoadError";
 import { useAuth } from "../context/AuthContext";
 import { useItems } from "../context/ItemContext";
 
@@ -22,7 +19,7 @@ export default function ItemDetailsModal({
   onClose,
   onDeleteConfirm,
 }) {
-  const { isAdmin, isItemOwner } = useAuth();
+  const { isAdmin } = useAuth();
   const {
     allItems,
     getPrivateItemDetails,
@@ -30,9 +27,6 @@ export default function ItemDetailsModal({
     submitModerationReport,
     showToast,
   } = useItems();
-
-  const [inspectedMatch, setInspectedMatch] = useState(null);
-  const { search, similarResult, searchingSimilar, itemsError } = useSimilarItems();
 
   // Private details fetched ONLY when owner or admin
   const [proof, setProof] = useState(null);
@@ -47,18 +41,10 @@ export default function ItemDetailsModal({
   const [deleting, setDeleting] = useState(false);
   const [resolving, setResolving] = useState(false);
   const closeTimerRef = useRef(null);
-  const similarSectionRef = useRef(null);
 
-  const selected = inspectedMatch || item;
-  const activeItem = allItems?.find(entry => entry.id === selected?.id) || selected;
+  const activeItem = allItems?.find(entry => entry.id === item?.id) || item;
   const privateDetails = proof?.id === activeItem?.id ? proof?.details : null;
-  const activeIsOwner = inspectedMatch ? isItemOwner(inspectedMatch) : isOwner;
-  const canAccessPrivate = Boolean(activeItem && (activeIsOwner || isAdmin));
-
-  useEffect(() => {
-    setInspectedMatch(null);
-    search(null);
-  }, [item?.id, search]);
+  const canAccessPrivate = Boolean(activeItem && (isOwner || isAdmin));
 
   useEffect(() => {
     setReportReason("");
@@ -69,7 +55,8 @@ export default function ItemDetailsModal({
   }, [activeItem, mode]);
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     async function loadPrivate() {
       if (!activeItem || !canAccessPrivate || mode !== "view") {
         setProof(null);
@@ -79,18 +66,16 @@ export default function ItemDetailsModal({
       setProof(null);
       setLoadingPrivate(true);
       try {
-        const priv = await getPrivateItemDetails(activeItem.id);
-        if (active) setProof({ id: activeItem.id, details: priv });
+        const priv = await getPrivateItemDetails(activeItem.id, signal);
+        if (!signal.aborted) setProof({ id: activeItem.id, details: priv });
       } catch (error) {
-        if (active) setPrivateError(error.message);
+        if (!signal.aborted) setPrivateError(error.message);
       } finally {
-        if (active) setLoadingPrivate(false);
+        if (!signal.aborted) setLoadingPrivate(false);
       }
     }
-    loadPrivate();
-    return () => {
-      active = false;
-    };
+    void loadPrivate();
+    return () => controller.abort();
   }, [activeItem, canAccessPrivate, mode, getPrivateItemDetails]);
 
   useEffect(() => {
@@ -115,16 +100,6 @@ export default function ItemDetailsModal({
   } else if (mode === "delete") {
     modalTitle = "🗑️ Confirm Delete Report";
   }
-
-  const handleFindSimilarClick = () => {
-    search(activeItem);
-    setTimeout(() => {
-      similarSectionRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-      });
-    }, 50);
-  };
 
   const handleReportSubmit = async (e) => {
     e.preventDefault();
@@ -212,19 +187,6 @@ export default function ItemDetailsModal({
         </div>
 
         <div className="modal-body-content">
-          {inspectedMatch && (
-            <button
-              type="button"
-              className="similar-back-btn"
-              onClick={() => {
-                setInspectedMatch(null);
-                onModeChange("view");
-              }}
-            >
-              ← Back to {item?.itemName || "Lost Item"}
-            </button>
-          )}
-
           {mode === "view" && (
             <div className="modal-item-info">
               <div className="modal-privacy-note">
@@ -273,41 +235,6 @@ export default function ItemDetailsModal({
                   </tr>
                 </tbody>
               </table>
-
-              {!inspectedMatch && (
-                <>
-                  <div className="similar-finder-bar compact">
-                    <div className="similar-finder-bar-text">
-                      <strong>Similar Item Finder</strong>
-                      <p>Search active {isFound ? "lost" : "found"} items for possible matches.</p>
-                    </div>
-                    <button
-                      type="button"
-                      className="find-similar-btn"
-                      disabled={searchingSimilar}
-                      onClick={handleFindSimilarClick}
-                    >
-                      {searchingSimilar ? "Searching..." : "Find Similar Items"}
-                    </button>
-                  </div>
-
-                  <div ref={similarSectionRef}>
-                    {itemsError && <LoadError />}
-                    <SimilarItemsSection
-                      compact
-                      matches={similarResult.matches}
-                      totalCandidatesAvailable={similarResult.totalCandidatesAvailable}
-                      targetType={isFound ? "lost" : "found"}
-                      loading={searchingSimilar}
-                      hasSearched={similarResult.hasSearched}
-                      onViewDetails={(matchedItem) => {
-                        setInspectedMatch(matchedItem);
-                        onModeChange("view");
-                      }}
-                    />
-                  </div>
-                </>
-              )}
 
               <ClaimPanel key={activeItem.id} item={activeItem} />
 
@@ -375,7 +302,7 @@ export default function ItemDetailsModal({
               )}
 
               <div className="modal-actions-row">
-                {!activeIsOwner && (
+                {!isOwner && (
                   <button
                     type="button"
                     className="modal-secondary-btn"
@@ -390,7 +317,7 @@ export default function ItemDetailsModal({
                     Edit report
                   </Link>
                 )}
-                {(activeIsOwner || isAdmin) && !isResolved && (
+                {(isOwner || isAdmin) && !isResolved && (
                   <button
                     type="button"
                     className="modal-primary-btn resolve-action-btn"
@@ -401,7 +328,7 @@ export default function ItemDetailsModal({
                   </button>
                 )}
 
-                {(activeIsOwner || isAdmin) && (
+                {(isOwner || isAdmin) && (
                   <button
                     type="button"
                     className="delete-btn"

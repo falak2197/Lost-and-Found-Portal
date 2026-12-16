@@ -3,8 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import FormInput from "./FormInput";
 import SuccessMessage from "./SuccessMessage";
 import ErrorMessage from "./ErrorMessage";
-import SimilarItemsSection from "./SimilarItemsSection";
-import ItemDetailsModal from "./ItemDetailsModal";
 import { useAuth } from "../context/AuthContext";
 import { useItems } from "../context/ItemContext";
 import {
@@ -15,16 +13,14 @@ import {
 } from "../utils/storage";
 import { processImageFile } from "../utils/imageUtils";
 import { validateReportForm } from "../utils/validation";
-import { useSimilarItems } from "../hooks/useSimilarItems";
-import LoadError from "./LoadError";
 import { identifyItemFromImageData } from "../utils/aiObjectRecognition";
 import { campusDate } from "../utils/campus";
 
 export default function ReportItemForm({ type = "lost" }) {
   const isFound = type === "found";
   const navigate = useNavigate();
-  const { user, isSignedIn, isItemOwner } = useAuth();
-  const { addItemReport, deleteItem, showToast } = useItems();
+  const { user, isSignedIn } = useAuth();
+  const { addItemReport, showToast } = useItems();
 
   // Public safe listing fields
   const [itemName, setItemName] = useState("");
@@ -56,16 +52,9 @@ export default function ReportItemForm({ type = "lost" }) {
   const [aiResult, setAiResult] = useState(null);
   const [aiError, setAiError] = useState("");
 
-  // Similar Item Finder state
-  const [searchOnFoundSubmit, setSearchOnFoundSubmit] = useState(false);
-  const { search, similarResult, searchingSimilar, itemsError } = useSimilarItems();
-  const [selectedMatchItem, setSelectedMatchItem] = useState(null);
-  const [modalMode, setModalMode] = useState("view");
-
   const fileInputRef = useRef(null);
   const successRef = useRef(null);
   const errorRef = useRef(null);
-  const similarSectionRef = useRef(null);
   const redirectTimerRef = useRef(null);
   const recognitionRequestIdRef = useRef(0);
   const recognitionAbortRef = useRef(null);
@@ -212,40 +201,6 @@ export default function ReportItemForm({ type = "lost" }) {
     return detail || areaLabel;
   };
 
-  const runSimilarSearch = (sourceOverride = null) => {
-    const source = sourceOverride || {
-      type: isFound ? "found" : "lost",
-      itemName: itemName.trim(),
-      category,
-      location: buildApproxLocation(),
-      locationCode,
-      date,
-    };
-
-    if (!source.itemName && !source.category) {
-      const msg =
-        "Please enter an item name or select a category to search for similar items.";
-      showToast(msg, "error");
-      showError(msg);
-      return null;
-    }
-
-    search(source);
-    setTimeout(() => {
-      similarSectionRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }, 50);
-
-  };
-
-  const handleFindSimilarClick = () => {
-    setErrorMsg("");
-    setSuccessMsg("");
-    runSimilarSearch();
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (processingImage || submitting) return;
@@ -286,7 +241,7 @@ export default function ReportItemForm({ type = "lost" }) {
     setSubmitting(true);
 
     try {
-      const createdItem = await addItemReport(type, {
+      await addItemReport(type, {
         itemName,
         category,
         location: approxLocation,
@@ -304,12 +259,9 @@ export default function ReportItemForm({ type = "lost" }) {
         contactPhone,
       });
 
-      const shouldSearchMatches = !isFound || searchOnFoundSubmit;
-      if (shouldSearchMatches) runSimilarSearch(createdItem);
-      else search(null);
       const message = "Report saved successfully.";
       showToast(message);
-      showSuccess(shouldSearchMatches ? message + " Check potential matches below." : message + " Opening Found Items...");
+      showSuccess(isFound ? message + " Opening Found Items..." : message);
 
       setItemName("");
       setCategory("");
@@ -329,7 +281,7 @@ export default function ReportItemForm({ type = "lost" }) {
       }
       setSubmitting(false);
 
-      if (!shouldSearchMatches) {
+      if (isFound) {
         redirectTimerRef.current = setTimeout(() => {
           navigate("/found-items");
         }, 1500);
@@ -692,44 +644,6 @@ export default function ReportItemForm({ type = "lost" }) {
             placeholder="Enter your phone number"
           />
 
-          {isFound && (
-            <div className="similar-opt-in-row">
-              <input
-                type="checkbox"
-                id="search-lost-matches"
-                checked={searchOnFoundSubmit}
-                onChange={(e) => setSearchOnFoundSubmit(e.target.checked)}
-              />
-              <label htmlFor="search-lost-matches">
-                Also search existing lost item reports for potential matches after
-                submitting
-              </label>
-            </div>
-          )}
-
-          <div className="similar-finder-bar">
-            <div className="similar-finder-bar-text">
-              <strong>
-                {isFound
-                  ? "Check Existing Lost Reports"
-                  : "Check If Someone Already Found Your Item"}
-              </strong>
-              <p>
-                {isFound
-                  ? "Optionally compare these details with active lost reports before submitting."
-                  : "Compare your entered item details against existing found items on campus before submitting."}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="find-similar-btn"
-              onClick={handleFindSimilarClick}
-              disabled={searchingSimilar}
-            >
-              {searchingSimilar ? "Searching..." : "Find Similar Items"}
-            </button>
-          </div>
-
           <div className="form-actions">
             <Link
               to={isFound ? "/found-items" : "/lost-items"}
@@ -747,34 +661,6 @@ export default function ReportItemForm({ type = "lost" }) {
           </div>
         </form>
       </div>
-
-      <div ref={similarSectionRef}>
-        {itemsError && <LoadError />}
-        <SimilarItemsSection
-          matches={similarResult.matches}
-          totalCandidatesAvailable={similarResult.totalCandidatesAvailable}
-          targetType={isFound ? "lost" : "found"}
-          loading={searchingSimilar}
-          hasSearched={similarResult.hasSearched}
-          onViewDetails={(matchedItem) => {
-            setSelectedMatchItem(matchedItem);
-            setModalMode("view");
-          }}
-        />
-      </div>
-
-      <ItemDetailsModal
-        item={selectedMatchItem}
-        type={selectedMatchItem?.type || (isFound ? "lost" : "found")}
-        mode={modalMode}
-        isOwner={selectedMatchItem ? isItemOwner(selectedMatchItem) : false}
-        onModeChange={setModalMode}
-        onClose={() => {
-          setSelectedMatchItem(null);
-          setModalMode("view");
-        }}
-        onDeleteConfirm={(it) => deleteItem(it.id)}
-      />
     </section>
   );
 }

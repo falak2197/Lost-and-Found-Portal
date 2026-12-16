@@ -47,69 +47,6 @@ export const FOUND_LOCATION_OPTIONS = CAMPUS_LOCATION_OPTIONS;
 
 export const PORTAL_NAME = "Campus Lost & Found";
 
-// New namespace keeps all earlier records untouched.
-export const keys = {
-  users: "lostfound.v1.users",
-  session: "lostfound.v1.session",
-  records: "lostfound.v1.records",
-};
-
-export function readLocal(key, fallback) {
-  let raw;
-  try {
-    raw = localStorage.getItem(key);
-  } catch {
-    throw new Error("Browser storage is unavailable. Enable site storage and retry.");
-  }
-  if (raw === null) return fallback;
-  try {
-    const data = JSON.parse(raw);
-    if (key === keys.users && Array.isArray(data) && data.every(u =>
-      typeof u?.id === "string" && typeof u.email === "string" &&
-      typeof u.name === "string" && ["student", "admin"].includes(u.role) &&
-      typeof u.suspended === "boolean" && typeof u.hash === "string" &&
-      typeof u.salt === "string")) return data;
-    if (key === keys.records && ["items", "claims", "reports", "messages"].every(name =>
-      Array.isArray(data?.[name]) && data[name].every(row => typeof row?.id === "string")) &&
-      data.items.every(row => typeof row.itemName === "string" && typeof row.ownerId === "string" &&
-        ["lost", "found"].includes(row.type))) return data;
-  } catch {
-    // Do not replace corrupt data with an empty collection.
-  }
-  throw new Error("Unable to read saved records. Existing data was preserved. Check this browser's site storage.");
-}
-
-export function writeLocal(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch (error) {
-    if (error.name === "QuotaExceededError" || error.code === 22) {
-      throw new Error("Browser storage is full. Try a smaller photo or free up space and retry.");
-    }
-    throw new Error("Unable to save in this browser. Check site storage permissions.");
-  }
-}
-
-export function readRecords() {
-  const data = readLocal(keys.records, { items: [], claims: [], reports: [], messages: [] });
-  for (const name of ["announcements", "notifications", "logs"]) {
-    if (data[name] === undefined) data[name] = [];
-    if (!Array.isArray(data[name]) || data[name].some(row => typeof row?.id !== "string")) {
-      throw new Error("Unreadable records. Existing data was preserved.");
-    }
-  }
-  return data;
-}
-
-// A single write keeps reports, proof and related state together on quota failure.
-export function updateRecords(change) {
-  const records = readRecords();
-  const result = change(records);
-  writeLocal(keys.records, records);
-  window.dispatchEvent(new Event("lostfound:records"));
-  return result;
-}
-
 export function formatDate(dateStr) {
   if (!dateStr) return "Unknown Date";
   const parts = String(dateStr).split("-");

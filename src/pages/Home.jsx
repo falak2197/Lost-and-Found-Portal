@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import Updates from "../components/Updates";
+import LoadError from "../components/LoadError";
+import { EXTRAS_ENABLED } from "../utils/campus";
 import { useItems } from "../context/ItemContext";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
@@ -19,7 +21,7 @@ export default function Home() {
       <Navbar />
       <main id="content" tabIndex={-1}>
 
-      {isSignedIn && <Updates key={user.id} notices />}
+      {EXTRAS_ENABLED && isSignedIn && <Updates key={user.id} notices />}
       <section className="hero">
         <div className="hero-text">
           <span className="campus-pill">🎓 {PORTAL_NAME} — Campus Accounts</span>
@@ -56,10 +58,9 @@ export default function Home() {
           </p>
         </Link>
         <Link to="/lost-items" className="card card-link">
-          <h3>🔍 Browse &amp; Match</h3>
+          <h3>🔍 Browse Lost Items</h3>
           <p>
-            Signed-in users can browse active listings and use the Similar
-            Item Finder to spot potential matches.
+            Search active reports by keyword, category, location or date.
           </p>
         </Link>
       </section>
@@ -80,8 +81,7 @@ export default function Home() {
           <div className="step">
             <h3>3</h3>
             <p>
-              Use the Similar Item Finder to match lost and found reports and
-              mark items resolved once recovered.
+              Mark your report as resolved once the item is returned.
             </p>
           </div>
         </div>
@@ -101,10 +101,9 @@ export default function Home() {
           </p>
         </div>
         <div className="card">
-          <h3>🤝 Smart Matching</h3>
+          <h3>🤝 Ownership Claims</h3>
           <p>
-            Automatically compares item names, categories, locations, and dates
-            to surface similar items.
+            Recognize a found item? Describe a detail that helps the finder verify it belongs to you.
           </p>
         </div>
       </section>
@@ -113,10 +112,13 @@ export default function Home() {
         {isSignedIn && user ? (
           <>
             <h2>Welcome, {user.name}!</h2>
-            <p>
-              Manage your reports, browse active
-              listings, or find similar items.
-            </p>
+            {itemsError ? <LoadError /> : (
+              <p role="status">
+                {loadingItems ? "Loading reports..." :
+                  !active(lostItems) && !active(foundItems) ? "No active reports yet." :
+                  "Manage your reports or browse active listings."}
+              </p>
+            )}
             <div className="hero-buttons" style={{ justifyContent: "center" }}>
               <Link to="/lost-items" className="primary-btn">
                 {loadingItems || itemsError ? "Browse Lost Items" : "Lost Items " + active(lostItems)}
@@ -134,7 +136,7 @@ export default function Home() {
             <h2>Get Started with LostFound</h2>
             <p>
               Sign up with your email to browse campus
-              listings, report items, and find matches.
+              listings and report items.
             </p>
             <Link to="/signup" className="primary-btn">
               Get Started

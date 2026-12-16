@@ -245,7 +245,7 @@ export default function Profile() {
           </div>
         </div>
 
-        {claims.some(c => c.claimantId === user?.uid) && (
+        {!loadingItems && !itemsError && claims.some(c => c.claimantId === user?.uid) && (
           <section className="portal-card">
             <h2>My ownership claims</h2>
             {claims.filter(c => c.claimantId === user?.uid).map(c => (
